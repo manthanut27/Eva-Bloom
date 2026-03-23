@@ -23,8 +23,37 @@ app.get('/api/health', (req, res) => {
 })
 
 // Routes — uncomment as you build each one
-// const authRoutes    = require('./routes/auth.routes')
-// app.use('/api/auth', authRoutes)
+const authRoutes    = require('./routes/auth.routes')
+app.use('/api/auth', authRoutes)
+const productsRoutes = require('./routes/products.routes')
+app.use('/api/products', productsRoutes)
+
+const uploadRoutes = require('./routes/upload.routes')
+app.use('/api/upload', uploadRoutes)
+
+const cartRoutes = require('./routes/cart.routes')
+app.use('/api/cart', cartRoutes)
+
+const ordersRoutes = require('./routes/orders.routes')
+app.use('/api/orders', ordersRoutes)
+
+const paymentsRoutes = require('./routes/payments.routes')
+app.use('/api/payments', paymentsRoutes)
+
+const addressesRoutes = require('./routes/addresses.routes')
+app.use('/api/users/addresses', addressesRoutes)
+
+const returnsRoutes = require('./routes/returns.routes')
+app.use('/api/returns', returnsRoutes)
+
+const wishlistsRoutes = require('./routes/wishlists.routes')
+app.use('/api/wishlists', wishlistsRoutes)
+
+const reviewsRoutes = require('./routes/reviews.routes')
+app.use('/api/reviews', reviewsRoutes)
+
+const adminRoutes = require('./routes/admin/admin.routes')
+app.use('/api/admin', adminRoutes)
 
 app.use((req, res) => res.status(404).json({
   success: false, error: { code: 'NOT_FOUND', message: `${req.method} ${req.path} not found` }
