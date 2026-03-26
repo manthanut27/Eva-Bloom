@@ -1,23 +1,33 @@
-const supabase = require('../config/supabase')
-const prisma   = require('../config/db')
+const jwt = require('jsonwebtoken')
+const prisma = require('../config/db')
+
+const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-for-dev'
 
 async function requireAuth(req, res, next) {
   try {
     const authHeader = req.headers.authorization
     if (!authHeader?.startsWith('Bearer ')) {
-      return res.status(401).json({ success:false, error:{ code:'TOKEN_MISSING', message:'Auth header required' } })
+      return res.status(401).json({ success: false, error: { code: 'TOKEN_MISSING', message: 'Auth header required' } })
     }
+    
     const token = authHeader.split(' ')[1]
-    const { data: { user }, error } = await supabase.auth.getUser(token)
-    if (error || !user) {
-      return res.status(401).json({ success:false, error:{ code:'TOKEN_INVALID', message:'Invalid token' } })
+    
+    let payload;
+    try {
+      payload = jwt.verify(token, JWT_SECRET)
+    } catch (err) {
+      return res.status(401).json({ success: false, error: { code: 'TOKEN_INVALID', message: 'Invalid token' } })
     }
-    const dbUser = await prisma.user.findUnique({ where: { supabaseUid: user.id } })
-    if (!dbUser) return res.status(401).json({ success:false, error:{ code:'USER_NOT_FOUND' } })
-    if (dbUser.isBanned) return res.status(403).json({ success:false, error:{ code:'ACCOUNT_BANNED' } })
+    
+    const dbUser = await prisma.user.findUnique({ where: { id: payload.id } })
+    if (!dbUser) return res.status(401).json({ success: false, error: { code: 'USER_NOT_FOUND', message: 'User not found' } })
+    if (dbUser.isBanned) return res.status(403).json({ success: false, error: { code: 'ACCOUNT_BANNED', message: 'Account banned' } })
+    
     req.user = dbUser
     next()
-  } catch (err) { next(err) }
+  } catch (err) { 
+    next(err) 
+  }
 }
 
 module.exports = { requireAuth }

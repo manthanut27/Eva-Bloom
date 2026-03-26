@@ -1,95 +1,59 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Search, Heart, ShoppingBag, User, Menu, X } from 'lucide-react';
+import { useCart } from '../context/CartContext';
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const { cartCount } = useCart();
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
+      setIsScrolled(window.scrollY > 20);
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location]);
+  // Determine if we need dark or light nav based on path (e.g. Home hero is dark)
+  const isTransparent = location.pathname === '/' && !isScrolled;
 
   return (
-    <>
-      <header 
-        className={`fixed top-0 w-full z-50 transition-all duration-500 ${
-          isScrolled ? 'bg-eva-surface/90 backdrop-blur-md shadow-soft-lift py-4' : 'bg-transparent py-6'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 flex justify-between items-center">
-          
-          {/* Mobile Menu Button */}
-          <button 
-            className="lg:hidden text-eva-on-surface"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-
-          {/* Desktop Left Nav */}
-          <nav className="hidden lg:flex items-center space-x-8 text-sm uppercase tracking-widest font-medium text-eva-on-surface-variant">
-            <Link to="/shop" className="hover:text-eva-primary transition-colors">Shop</Link>
-            <Link to="/shop?category=Rings" className="hover:text-eva-primary transition-colors">Rings</Link>
-            <Link to="/shop?category=Necklaces" className="hover:text-eva-primary transition-colors">Necklaces</Link>
-            <Link to="/shop?category=Earrings" className="hover:text-eva-primary transition-colors">Earrings</Link>
-          </nav>
-
-          {/* Logo */}
-          <div className="absolute left-1/2 transform -translate-x-1/2 text-center">
-            <Link to="/" className="font-serif text-3xl font-medium tracking-wide text-eva-on-surface">
-              EVA BLOOM
-            </Link>
-          </div>
-
-          {/* Right Icons */}
-          <div className="flex items-center space-x-5 lg:space-x-6 text-eva-on-surface">
-            <button className="hover:text-eva-primary transition-colors hidden sm:block">
-              <Search className="w-5 h-5" strokeWidth={1.5} />
-            </button>
-            <Link to="/account" className="hover:text-eva-primary transition-colors hidden sm:block">
-              <User className="w-5 h-5" strokeWidth={1.5} />
-            </Link>
-            <Link to="/wishlist" className="hover:text-eva-primary transition-colors hidden sm:block">
-              <Heart className="w-5 h-5" strokeWidth={1.5} />
-            </Link>
-            <Link to="/cart" className="hover:text-eva-primary transition-colors relative">
-              <ShoppingBag className="w-5 h-5" strokeWidth={1.5} />
-              <span className="absolute -top-1 -right-2 bg-eva-primary text-eva-on-primary text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-medium">
-                2
-              </span>
-            </Link>
-          </div>
-
+    <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${isTransparent ? 'bg-transparent text-eva-surface py-6' : 'bg-eva-surface/90 backdrop-blur-md text-eva-on-surface shadow-[0_1px_2px_rgba(27,28,25,0.05)] py-4'}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+        
+        <div className="flex-1 flex items-center md:hidden">
+           <button className="p-2 -ml-2 hover:opacity-70 transition-opacity">
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6h16M4 12h16M4 18h16" /></svg>
+           </button>
         </div>
-      </header>
 
-      {/* Mobile Menu Overlay */}
-      <div 
-        className={`fixed inset-0 bg-eva-surface z-40 transition-transform duration-500 ease-in-out ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:hidden pt-24 px-6`}
-      >
-        <nav className="flex flex-col space-y-8 text-xl font-serif text-eva-on-surface">
-          <Link to="/shop">Shop All</Link>
-          <Link to="/shop?category=Rings">Rings</Link>
-          <Link to="/shop?category=Necklaces">Necklaces</Link>
-          <Link to="/shop?category=Earrings">Earrings</Link>
-          <hr className="border-eva-outline/20" />
-          <Link to="/account" className="flex items-center space-x-4"><User className="w-5 h-5"/> <span>Account</span></Link>
-          <Link to="/wishlist" className="flex items-center space-x-4"><Heart className="w-5 h-5"/> <span>Wishlist</span></Link>
-        </nav>
+        <div className="hidden md:flex flex-1 items-center space-x-8 font-sans text-xs uppercase tracking-[0.2em] font-medium">
+          <Link to="/shop" className="hover:text-eva-primary transition-colors">Shop</Link>
+          <Link to="/shop" className="hover:text-eva-primary transition-colors">Collections</Link>
+          <Link to="/" className="hover:text-eva-primary transition-colors">Bespoke</Link>
+        </div>
+
+        <Link to="/" className="font-serif text-3xl tracking-wide flex-shrink-0 mx-4 hover:opacity-80 transition-opacity">
+          EVA BLOOM
+        </Link>
+
+        <div className="flex-1 flex justify-end items-center space-x-6 font-sans text-sm">
+           <Link to="/" className="hidden md:block hover:text-eva-primary transition-colors">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+           </Link>
+           <Link to="/login" className="hidden md:block hover:text-eva-primary transition-colors">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+           </Link>
+           <Link to="/cart" className="relative hover:text-eva-primary transition-colors group">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+               {cartCount > 0 && (
+                 <span className="absolute -top-1 -right-1 bg-eva-primary text-eva-surface text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full group-hover:scale-110 transition-transform">{cartCount}</span>
+               )}
+           </Link>
+        </div>
       </div>
-    </>
+    </nav>
   );
 };
 

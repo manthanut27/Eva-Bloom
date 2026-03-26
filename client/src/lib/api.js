@@ -1,14 +1,23 @@
 import axios from 'axios';
+import { supabase } from './supabase';
 
-// Create an Axios instance
-// Given Vite's proxy config, we use relative URL '/api'
-// In production, this might look like import.meta.env.VITE_API_URL
 export const api = axios.create({
   baseURL: '/api',
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json'
   }
+});
+
+// Automatically attach our local backend JWT token to requests
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+}, (error) => {
+  return Promise.reject(error);
 });
 
 export default api;

@@ -80,7 +80,10 @@ model User {
   isVerified   Boolean  @default(false) @map("is_verified")
   isBanned     Boolean  @default(false) @map("is_banned")
 
-  // Links to Supabase Auth user — set on first login
+  // New custom backend authentication
+  passwordHash String?  @map("password_hash")
+
+  // Legacy/optional: Links to Supabase Auth user
   supabaseUid  String?  @unique @map("supabase_uid")
 
   // Relations

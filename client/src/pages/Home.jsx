@@ -4,16 +4,16 @@ import { ArrowRight } from 'lucide-react';
 
 const Home = () => {
   const featuredImage = "https://images.unsplash.com/photo-1599643478514-4a4e06263f17?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
-  const heroImage = "https://images.unsplash.com/photo-1620656798579-1984d9e973eb?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80";
+  
 
   return (
     <div className="bg-eva-surface min-h-screen">
       
       {/* Cinematic Hero */}
       <section className="relative h-screen w-full flex items-center justify-center overflow-hidden pt-20">
-        <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 z-0 h-full w-full">
           <img 
-            src={heroImage} 
+            src="../images/Heroimage.png" 
             alt="Eva Bloom Hero" 
             className="w-full h-full object-cover object-top opacity-80"
           />
