@@ -7,6 +7,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
+import { AuthProvider } from './context/AuthContext';
 
 // Public Pages
 import Home from './pages/Home';
@@ -19,6 +20,8 @@ import SharedWishlist from './pages/SharedWishlist';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import ForgotPassword from './pages/auth/ForgotPassword';
+import ResetPassword from './pages/auth/ResetPassword';
+import AuthCallback from './pages/auth/AuthCallback';
 
 // Customer Pages
 import Checkout from './pages/customer/Checkout';
@@ -97,6 +100,7 @@ const NotFound = () => (
 function App() {
   return (
     <Router>
+      <AuthProvider>
       <ScrollToTop />
       <Toaster position="top-right" 
         toastOptions={{
@@ -123,6 +127,7 @@ function App() {
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
+          <Route path="reset-password" element={<ResetPassword />} />
 
           {/* Protected Customer Pages */}
           <Route element={<ProtectedRoute />}>
@@ -158,8 +163,12 @@ function App() {
             <Route index element={<Dashboard />} />
           </Route>
         </Route>
+
+        {/* OAuth Callback — no layout wrapper needed */}
+        <Route path="/auth/callback" element={<AuthCallback />} />
         
       </Routes>
+      </AuthProvider>
     </Router>
   );
 }

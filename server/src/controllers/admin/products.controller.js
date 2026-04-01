@@ -57,6 +57,41 @@ async function listAdminProducts(req, res, next) {
   }
 }
 
+async function getAdminProductById(req, res, next) {
+  try {
+    const id = req.params.id
+
+    const product = await prisma.product.findUnique({
+      where: { id },
+      include: {
+        category: { select: { id: true, name: true, slug: true } },
+        images: { orderBy: { sortOrder: 'asc' } },
+        variants: {
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    })
+
+    if (!product) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND' } })
+
+    return res.json({
+      success: true,
+      data: {
+        ...product,
+        basePrice: decimalToNumber(product.basePrice),
+        weightGrams: decimalToNumber(product.weightGrams),
+        variants: product.variants.map((v) => ({
+          ...v,
+          price: decimalToNumber(v.price),
+          comparePrice: decimalToNumber(v.comparePrice),
+        })),
+      },
+    })
+  } catch (err) {
+    return next(err)
+  }
+}
+
 async function createProduct(req, res, next) {
   try {
     const {
@@ -290,6 +325,7 @@ async function updateVariant(req, res, next) {
 
 module.exports = {
   listAdminProducts,
+  getAdminProductById,
   createProduct,
   updateProduct,
   softDeleteProduct,

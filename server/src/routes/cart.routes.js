@@ -8,16 +8,16 @@ const { getCart, postCart, patchCartItem, deleteCartItemController } = require('
 const router = express.Router()
 
 // GET /api/cart
-router.get('/', requireAuth, requireRole('CUSTOMER'), getCart)
+router.get('/', requireAuth, getCart)
 
 // POST /api/cart
-router.post('/', requireAuth, requireRole('CUSTOMER'), validate(upsertCartItemSchema), postCart)
+router.post('/', requireAuth, validate(upsertCartItemSchema), postCart)
 
 // PATCH /api/cart/:itemId
-router.patch('/:itemId', requireAuth, requireRole('CUSTOMER'), validate(patchCartItemSchema), patchCartItem)
+router.patch('/:itemId', requireAuth, validate(patchCartItemSchema), patchCartItem)
 
 // DELETE /api/cart/:itemId
-router.delete('/:itemId', requireAuth, requireRole('CUSTOMER'), deleteCartItemController)
+router.delete('/:itemId', requireAuth, deleteCartItemController)
 
 module.exports = router
 

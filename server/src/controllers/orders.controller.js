@@ -30,6 +30,38 @@ async function createOrder(req, res, next) {
   }
 }
 
+async function validateCouponApi(req, res, next) {
+  try {
+    const { couponCode } = req.body
+    if (!couponCode) return res.json({ success: true, data: { discountAmount: 0 } })
+
+    // We need the user's cart subtotal to validate against the coupon's minOrderValue
+    const userId = req.user.id
+    const cartItems = await prisma.cartItem.findMany({
+      where: { cart: { userId } },
+      include: { variant: { include: { product: true } } },
+    })
+
+    let subtotal = 0
+    for (const item of cartItems) {
+      if (!item.variant) continue
+      const price = decimalToNumber(item.variant.price) || decimalToNumber(item.variant.product.basePrice) || 0
+      subtotal += price * item.quantity
+    }
+
+    const { validateCoupon } = require('../services/coupon.service')
+    const result = await validateCoupon({ tx: prisma, couponCode, subtotal })
+    
+    return res.json({ success: true, data: { discountAmount: result.discountAmount } })
+  } catch (err) {
+    // Return friendly errors for exhausted/min-order-not-met, etc.
+    if (err.statusCode === 422) {
+      return res.status(422).json({ success: false, error: { message: err.message, code: err.code } })
+    }
+    return next(err)
+  }
+}
+
 async function listCustomerOrders(req, res, next) {
   try {
     const userId = req.user.id
@@ -136,5 +168,5 @@ async function getCustomerOrderById(req, res, next) {
   }
 }
 
-module.exports = { createOrder, listCustomerOrders, getCustomerOrderById }
+module.exports = { createOrder, listCustomerOrders, getCustomerOrderById, validateCouponApi }
 

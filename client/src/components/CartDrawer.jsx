@@ -37,7 +37,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
             </p>
           ) : (
             cartItems.map((item) => (
-              <div key={`${item.id}_${item.variant}`} className="flex gap-4">
+              <div key={item.id} className="flex gap-4">
                 <div className="w-24 h-32 bg-eva-surface-container-low flex-shrink-0 outline outline-1 outline-eva-outline-variant/20">
                   <img
                     src={item.image}
@@ -49,7 +49,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
                   <div className="flex justify-between items-start mb-1">
                     <span className="font-serif text-base text-eva-on-surface pr-4">{item.name}</span>
                     <button
-                      onClick={() => removeFromCart(item.id, item.variant)}
+                      onClick={() => removeFromCart(item.id)}
                       className="text-eva-on-surface-variant hover:text-eva-error p-1 -mr-1"
                     >
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -62,12 +62,12 @@ const CartDrawer = ({ isOpen, onClose }) => {
                   <div className="flex justify-between items-end mt-auto">
                     <div className="flex items-center border border-eva-outline-variant/50">
                       <button
-                        onClick={() => updateQuantity(item.id, item.variant, -1)}
+                        onClick={() => updateQuantity(item.id, null, -1)}
                         className="px-2 py-1 text-eva-on-surface-variant hover:text-eva-primary hover:bg-eva-surface-container-low transition-colors"
                       >-</button>
                       <span className="px-3 py-1 font-sans text-xs text-eva-on-surface">{item.quantity}</span>
                       <button
-                        onClick={() => updateQuantity(item.id, item.variant, 1)}
+                        onClick={() => updateQuantity(item.id, null, 1)}
                         className="px-2 py-1 text-eva-on-surface-variant hover:text-eva-primary hover:bg-eva-surface-container-low transition-colors"
                       >+</button>
                     </div>

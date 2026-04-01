@@ -2,12 +2,14 @@ require('dotenv').config()
 const express    = require('express')
 const cors       = require('cors')
 const helmet     = require('helmet')
+const cookieParser = require('cookie-parser')
 const { apiLimiter }   = require('./middleware/rateLimiter.middleware')
 const { errorHandler } = require('./middleware/errorHandler.middleware')
 
 const app = express()
 
 app.use(helmet())
+app.use(cookieParser()) // Must be before routes so req.cookies is populated
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',
   credentials: true,
@@ -42,6 +44,9 @@ app.use('/api/payments', paymentsRoutes)
 
 const addressesRoutes = require('./routes/addresses.routes')
 app.use('/api/users/addresses', addressesRoutes)
+
+const profileRoutes = require('./routes/profile.routes')
+app.use('/api/users', profileRoutes)
 
 const returnsRoutes = require('./routes/returns.routes')
 app.use('/api/returns', returnsRoutes)

@@ -38,6 +38,7 @@ async function listWishlists(req, res, next) {
       const inStock = variants.some((v) => Number(v.stockQty) > 0)
       const prices = variants.map((v) => decimalToNumber(v.price)).filter((x) => Number.isFinite(x))
       const price = prices.length ? Math.min(...prices) : null
+      const defaultVariantId = variants.length > 0 ? variants[0].id : null
       return {
         id: w.productId,
         productId: w.productId,
@@ -45,6 +46,7 @@ async function listWishlists(req, res, next) {
         price,
         primaryImage,
         inStock,
+        defaultVariantId
       }
     })
 

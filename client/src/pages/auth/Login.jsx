@@ -1,30 +1,44 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import api from '../../lib/api';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../context/AuthContext';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const { login, isAuthenticated, isLoading: isCheckingAuth } = useAuth();
+
+  // If already logged in → go straight to profile
+  if (!isCheckingAuth && isAuthenticated) {
+    return <Navigate to="/account/profile" replace />;
+  }
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-    
     try {
-      const { data } = await api.post('/auth/login', { email, password });
-      
-      // Save the custom JWT token to localStorage
-      localStorage.setItem('token', data.data.token);
-      
+      await login(email, password);
       toast.success('Signed in successfully');
       navigate('/account/profile');
     } catch (error) {
        toast.error(error.response?.data?.error?.message || 'Invalid email or password');
     } finally {
        setIsLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+    if (error) {
+      toast.error(error.message || 'Could not start Google sign-in');
     }
   };
 
@@ -114,6 +128,7 @@ const Login = () => {
         <div className="pt-8 mt-8 border-t border-eva-outline-variant/30">
           <button
             type="button"
+            onClick={handleGoogleLogin}
             className="w-full flex items-center justify-center py-3 px-4 border border-eva-outline/30 rounded-none bg-transparent hover:bg-eva-surface-container-low transition-colors text-sm font-medium text-eva-on-surface tracking-wide"
           >
             <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24" fill="currentColor">

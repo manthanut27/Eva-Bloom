@@ -11,8 +11,8 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
 })
 
-// POST /api/upload/image (ADMIN)
-router.post('/image', requireAuth, requireRole('ADMIN'), upload.single('file'), uploadImage)
+// POST /api/upload/image (Authenticated users)
+router.post('/image', requireAuth, upload.single('file'), uploadImage)
 
 module.exports = router
 

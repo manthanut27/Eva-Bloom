@@ -7,10 +7,10 @@ const { listAddresses, createAddress, updateAddress, deleteAddress } = require('
 
 const router = express.Router()
 
-router.get('/', requireAuth, requireRole('CUSTOMER'), listAddresses)
-router.post('/', requireAuth, requireRole('CUSTOMER'), validate(createAddressSchema), createAddress)
-router.patch('/:id', requireAuth, requireRole('CUSTOMER'), validate(updateAddressSchema), updateAddress)
-router.delete('/:id', requireAuth, requireRole('CUSTOMER'), deleteAddress)
+router.get('/', requireAuth, listAddresses)
+router.post('/', requireAuth, validate(createAddressSchema), createAddress)
+router.patch('/:id', requireAuth, validate(updateAddressSchema), updateAddress)
+router.delete('/:id', requireAuth, deleteAddress)
 
 module.exports = router
 

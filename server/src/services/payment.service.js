@@ -152,12 +152,25 @@ async function verifyAndConfirmRazorpayPayment({ userId, razorpayOrderId, razorp
     }
   }
 
+  // Fetch the full order details for the receipt
+  const orderDetails = await prisma.order.findUnique({
+    where: { id: paymentRow.order.id },
+    include: { items: { include: { variant: { include: { product: true } } } } }
+  })
+
   // Best-effort side effects (email + clear cart) after successful DB confirmation.
   await sendOrderConfirmedEmail({
     toEmail: paymentRow.order.user.email,
     fullName: paymentRow.order.user.fullName,
     orderNumber: paymentRow.order.orderNumber,
     totalAmount: paymentRow.order.totalAmount?.toNumber ? paymentRow.order.totalAmount.toNumber() : paymentRow.order.totalAmount,
+    items: orderDetails.items.map(i => ({
+      name: i.productSnapshot?.name || 'Item',
+      quantity: i.quantity,
+      price: i.unitPrice?.toNumber ? i.unitPrice.toNumber() : i.unitPrice,
+      imageUrl: i.productSnapshot?.imageUrl || null
+    })),
+    shippingAddress: typeof orderDetails.addressSnapshot === 'string' ? JSON.parse(orderDetails.addressSnapshot) : orderDetails.addressSnapshot
   })
 
   await clearCartForUser(paymentRow.order.userId)
@@ -190,7 +203,10 @@ async function placeCodOrder({ userId, addressId, couponCode }) {
   // Fetch user/order details for email.
   const order = await prisma.order.findUnique({
     where: { id: result.orderId },
-    include: { user: true },
+    include: { 
+      user: true,
+      items: { include: { variant: { include: { product: true } } } }
+    },
   })
 
   await sendOrderConfirmedEmail({
@@ -198,6 +214,13 @@ async function placeCodOrder({ userId, addressId, couponCode }) {
     fullName: order.user.fullName,
     orderNumber: order.orderNumber,
     totalAmount: order.totalAmount?.toNumber ? order.totalAmount.toNumber() : order.totalAmount,
+    items: order.items.map(i => ({
+      name: i.productSnapshot?.name || 'Item',
+      quantity: i.quantity,
+      price: i.unitPrice?.toNumber ? i.unitPrice.toNumber() : i.unitPrice,
+      imageUrl: i.productSnapshot?.imageUrl || null
+    })),
+    shippingAddress: typeof order.addressSnapshot === 'string' ? JSON.parse(order.addressSnapshot) : order.addressSnapshot
   })
 
   await clearCartForUser(userId)
@@ -256,11 +279,24 @@ async function handleRazorpayWebhook({ rawBody, signatureHeader }) {
     return { ignored: true }
   }
 
+  // Fetch the full order details for the receipt
+  const orderDetails = await prisma.order.findUnique({
+    where: { id: paymentRow.order.id },
+    include: { items: { include: { variant: { include: { product: true } } } } }
+  })
+
   await sendOrderConfirmedEmail({
     toEmail: paymentRow.order.user.email,
     fullName: paymentRow.order.user.fullName,
     orderNumber: paymentRow.order.orderNumber,
     totalAmount: paymentRow.order.totalAmount?.toNumber ? paymentRow.order.totalAmount.toNumber() : paymentRow.order.totalAmount,
+    items: orderDetails.items.map(i => ({
+      name: i.productSnapshot?.name || 'Item',
+      quantity: i.quantity,
+      price: i.unitPrice?.toNumber ? i.unitPrice.toNumber() : i.unitPrice,
+      imageUrl: i.productSnapshot?.imageUrl || null
+    })),
+    shippingAddress: typeof orderDetails.addressSnapshot === 'string' ? JSON.parse(orderDetails.addressSnapshot) : orderDetails.addressSnapshot
   })
 
   await clearCartForUser(paymentRow.order.userId)

@@ -10,6 +10,7 @@ const {
 } = require('../../validators/product.validator')
 const {
   listAdminProducts,
+  getAdminProductById,
   createProduct,
   updateProduct,
   softDeleteProduct,
@@ -21,6 +22,7 @@ const router = express.Router()
 
 // GET /api/admin/products
 router.get('/', requireAuth, requireRole('ADMIN', 'STAFF'), listAdminProducts)
+router.get('/:id', requireAuth, requireRole('ADMIN', 'STAFF'), getAdminProductById)
 
 // Product CRUD
 router.post('/', requireAuth, requireRole('ADMIN'), validate(createProductSchema), createProduct)

@@ -1,4 +1,7 @@
 require('dotenv').config()
+require('@babel/register')({
+  presets: ['@babel/preset-react'],
+})
 const app    = require('./app')
 const prisma = require('./config/db')
 const PORT   = process.env.PORT || 3000

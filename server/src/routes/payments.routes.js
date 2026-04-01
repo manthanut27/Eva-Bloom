@@ -9,10 +9,10 @@ const { verify, cod, webhook } = require('../controllers/payments.controller')
 const router = express.Router()
 
 // POST /api/payments/verify
-router.post('/verify', requireAuth, requireRole('CUSTOMER'), validate(verifyPaymentSchema), verify)
+router.post('/verify', requireAuth, validate(verifyPaymentSchema), verify)
 
 // POST /api/payments/cod
-router.post('/cod', requireAuth, requireRole('CUSTOMER'), validate(createCodOrderSchema), cod)
+router.post('/cod', requireAuth, validate(createCodOrderSchema), cod)
 
 // POST /api/payments/webhook (no auth — verified via Razorpay webhook signature)
 router.post('/webhook', webhook)

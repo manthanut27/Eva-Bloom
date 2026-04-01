@@ -81,7 +81,9 @@ model User {
   isBanned     Boolean  @default(false) @map("is_banned")
 
   // New custom backend authentication
-  passwordHash String?  @map("password_hash")
+  passwordHash         String?   @map("password_hash")
+  resetPasswordToken   String?   @map("reset_password_token")
+  resetPasswordExpires DateTime? @map("reset_password_expires")
 
   // Legacy/optional: Links to Supabase Auth user
   supabaseUid  String?  @unique @map("supabase_uid")

@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import api from '../../lib/api';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
 
 const Register = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: ''
-  });
+  const [formData, setFormData] = useState({ name: '', email: '', password: '' });
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const { register, isAuthenticated, isLoading: isCheckingAuth } = useAuth();
+
+  // Already logged in → go to profile
+  if (!isCheckingAuth && isAuthenticated) {
+    return <Navigate to="/account/profile" replace />;
+  }
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -20,24 +22,11 @@ const Register = () => {
   const handleRegister = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-
     try {
-      const { data } = await api.post('/auth/register', { 
-        email: formData.email, 
-        password: formData.password,
-        fullName: formData.name 
-      });
-      
-      // Save the custom JWT token to localStorage
-      localStorage.setItem('token', data.data.token);
-      
+      await register(formData.name, formData.email, formData.password);
       toast.success('Account created successfully');
       setIsSubmitted(true);
-      
-      setTimeout(() => {
-        navigate('/account/profile');
-      }, 3000); // give them a moment to read the success screen
-      
+      setTimeout(() => navigate('/account/profile'), 2500);
     } catch (error) {
       toast.error(error.response?.data?.error?.message || 'Failed to create account');
       setIsLoading(false);

@@ -1,16 +1,27 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import api from '../../lib/api';
+import toast from 'react-hot-toast';
+
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleReset = (e) => {
+  const handleReset = async (e) => {
     e.preventDefault();
-    // Simulate API call
-    setTimeout(() => {
+    if (!email) return;
+
+    setIsLoading(true);
+    try {
+      await api.post('/auth/forgot-password', { email });
       setIsSubmitted(true);
-    }, 600);
+    } catch (error) {
+      toast.error(error.response?.data?.error?.message || 'Could not process request');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -57,9 +68,10 @@ const ForgotPassword = () => {
               <div className="flex flex-col space-y-4">
                 <button
                   type="submit"
-                  className="w-full flex justify-center py-3 px-4 border border-transparent rounded-none shadow-sm text-sm font-medium text-eva-on-primary bg-gradient-to-br from-eva-primary to-eva-primary-container hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-eva-primary tracking-widest uppercase"
+                  disabled={isLoading}
+                  className="w-full flex justify-center py-3 px-4 border border-transparent rounded-none shadow-sm text-sm font-medium text-eva-on-primary bg-gradient-to-br from-eva-primary to-eva-primary-container hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-eva-primary tracking-widest uppercase disabled:opacity-50"
                 >
-                  Send Reset Link
+                  {isLoading ? 'Sending...' : 'Send Reset Link'}
                 </button>
                 
                 <Link

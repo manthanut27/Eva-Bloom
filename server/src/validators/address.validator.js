@@ -1,7 +1,7 @@
 const { z } = require('zod')
 
 const addressBaseSchema = z.object({
-  label: z.string().max(80).optional().nullable(),
+  label: z.string().max(200).optional().nullable(),
   fullName: z.string().min(1).max(120),
   phone: z.string().min(6).max(30),
   line1: z.string().min(1).max(200),
