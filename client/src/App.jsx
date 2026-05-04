@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, useLocation, Link } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
@@ -10,41 +10,41 @@ import AdminRoute from './components/AdminRoute';
 import { AuthProvider } from './context/AuthContext';
 
 // Public Pages
-import Home from './pages/Home';
-import Shop from './pages/Shop';
-import ProductDetail from './pages/ProductDetail';
-import Cart from './pages/Cart';
-import SharedWishlist from './pages/SharedWishlist';
+const Home = lazy(() => import('./pages/Home'));
+const Shop = lazy(() => import('./pages/Shop'));
+const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const Cart = lazy(() => import('./pages/Cart'));
+const SharedWishlist = lazy(() => import('./pages/SharedWishlist'));
 
 // Auth Pages
-import Login from './pages/auth/Login';
-import Register from './pages/auth/Register';
-import ForgotPassword from './pages/auth/ForgotPassword';
-import ResetPassword from './pages/auth/ResetPassword';
-import AuthCallback from './pages/auth/AuthCallback';
+const Login = lazy(() => import('./pages/auth/Login'));
+const Register = lazy(() => import('./pages/auth/Register'));
+const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
+const AuthCallback = lazy(() => import('./pages/auth/AuthCallback'));
 
 // Customer Pages
-import Checkout from './pages/customer/Checkout';
-import OrderSuccess from './pages/customer/OrderSuccess';
-import OrderHistory from './pages/customer/OrderHistory';
-import OrderDetail from './pages/customer/OrderDetail';
-import MyWishlist from './pages/customer/MyWishlist';
-import SavedAddresses from './pages/customer/SavedAddresses';
-import MyReturns from './pages/customer/MyReturns';
-import ProfileSettings from './pages/customer/ProfileSettings';
+const Checkout = lazy(() => import('./pages/customer/Checkout'));
+const OrderSuccess = lazy(() => import('./pages/customer/OrderSuccess'));
+const OrderHistory = lazy(() => import('./pages/customer/OrderHistory'));
+const OrderDetail = lazy(() => import('./pages/customer/OrderDetail'));
+const MyWishlist = lazy(() => import('./pages/customer/MyWishlist'));
+const SavedAddresses = lazy(() => import('./pages/customer/SavedAddresses'));
+const MyReturns = lazy(() => import('./pages/customer/MyReturns'));
+const ProfileSettings = lazy(() => import('./pages/customer/ProfileSettings'));
 
 // Admin Pages
-import Dashboard from './pages/admin/Dashboard';
-import ProductList from './pages/admin/ProductList';
-import AddProduct from './pages/admin/AddProduct';
-import EditProduct from './pages/admin/EditProduct';
-import AllOrders from './pages/admin/AllOrders';
-import AdminOrderDetail from './pages/admin/AdminOrderDetail';
-import ReturnRequests from './pages/admin/ReturnRequests';
-import Coupons from './pages/admin/Coupons';
-import ReviewModeration from './pages/admin/ReviewModeration';
-import Customers from './pages/admin/Customers';
-import AuditLogs from './pages/admin/AuditLogs';
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
+const ProductList = lazy(() => import('./pages/admin/ProductList'));
+const AddProduct = lazy(() => import('./pages/admin/AddProduct'));
+const EditProduct = lazy(() => import('./pages/admin/EditProduct'));
+const AllOrders = lazy(() => import('./pages/admin/AllOrders'));
+const AdminOrderDetail = lazy(() => import('./pages/admin/AdminOrderDetail'));
+const ReturnRequests = lazy(() => import('./pages/admin/ReturnRequests'));
+const Coupons = lazy(() => import('./pages/admin/Coupons'));
+const ReviewModeration = lazy(() => import('./pages/admin/ReviewModeration'));
+const Customers = lazy(() => import('./pages/admin/Customers'));
+const AuditLogs = lazy(() => import('./pages/admin/AuditLogs'));
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -111,6 +111,7 @@ function App() {
           },
         }} 
       />
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
       <Routes>
         {/* Main Layout containing Navbar/Footer */}
         <Route path="/" element={<Layout />}>
@@ -168,6 +169,7 @@ function App() {
         <Route path="/auth/callback" element={<AuthCallback />} />
         
       </Routes>
+      </Suspense>
       </AuthProvider>
     </Router>
   );
