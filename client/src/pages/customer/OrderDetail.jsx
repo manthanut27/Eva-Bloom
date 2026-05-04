@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Package, MapPin, CreditCard, Truck, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /* ─── helpers ─────────────────────────────────────────────── */
 const fmt = (n) => '₹' + Number(n ?? 0).toLocaleString('en-IN');
@@ -69,11 +70,6 @@ const Timeline = ({ status }) => {
   );
 };
 
-/* ─── Skeleton ────────────────────────────────────────────── */
-const Skeleton = ({ className }) => (
-  <div className={`animate-pulse bg-eva-surface-container-low rounded ${className}`} />
-);
-
 /* ─── Main component ──────────────────────────────────────── */
 const OrderDetail = () => {
   const { id } = useParams();
@@ -96,15 +92,31 @@ const OrderDetail = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 max-w-5xl mx-auto bg-eva-surface space-y-8">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-12 w-64" />
-        <Skeleton className="h-40 w-full" />
+      <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto bg-eva-surface space-y-8">
+        <div className="flex items-center gap-4 mb-4">
+          <Skeleton className="h-8 w-8 rounded-full" />
+          <div className="flex-1 h-1 bg-eva-surface-container-low" />
+          <Skeleton className="h-8 w-8 rounded-full" />
+          <div className="flex-1 h-1 bg-eva-surface-container-low" />
+          <Skeleton className="h-8 w-8 rounded-full" />
+          <div className="flex-1 h-1 bg-eva-surface-container-low" />
+          <Skeleton className="h-8 w-8 rounded-full" />
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="md:col-span-2"><Skeleton className="h-64 w-full" /></div>
+          <div className="md:col-span-2 space-y-4">
+            {[...Array(2)].map((_, i) => (
+              <div key={i} className="flex gap-4">
+                <Skeleton className="h-16 w-16 rounded-md" />
+                <div className="space-y-2 flex-col flex justify-center">
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+              </div>
+            ))}
+          </div>
           <div className="space-y-4">
-            <Skeleton className="h-32 w-full" />
-            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-24 w-full rounded-lg" />
+            <Skeleton className="h-32 w-full rounded-lg" />
           </div>
         </div>
       </div>

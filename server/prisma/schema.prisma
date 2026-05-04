@@ -79,6 +79,7 @@ model User {
   role         Role     @default(CUSTOMER)
   isVerified   Boolean  @default(false) @map("is_verified")
   isBanned     Boolean  @default(false) @map("is_banned")
+  wantsMarketingEmails Boolean @default(true) @map("wants_marketing_emails")
 
   // New custom backend authentication
   passwordHash         String?   @map("password_hash")

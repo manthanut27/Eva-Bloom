@@ -9,6 +9,7 @@ import api from '../../lib/api';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /* ─── helpers ──────────────────────────────────────────────────── */
 const fmt = (date) =>
@@ -82,7 +83,7 @@ const ProfileSettings = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   // Personal info form
-  const [personalForm, setPersonalForm] = useState({ fullName: '', phone: '' });
+  const [personalForm, setPersonalForm] = useState({ fullName: '', phone: '', wantsMarketingEmails: true });
   const [isSavingPersonal, setIsSavingPersonal] = useState(false);
 
   // Password change form
@@ -104,7 +105,7 @@ const ProfileSettings = () => {
         const { data } = await api.get('/users/me');
         const u = data.data.user;
         setUser(u);
-        setPersonalForm({ fullName: u.fullName || '', phone: u.phone || '' });
+        setPersonalForm({ fullName: u.fullName || '', phone: u.phone || '', wantsMarketingEmails: u.wantsMarketingEmails ?? true });
       } catch {
         toast.error('Failed to load profile');
       } finally {
@@ -122,6 +123,7 @@ const ProfileSettings = () => {
       const { data } = await api.patch('/users/me', {
         fullName: personalForm.fullName,
         phone: personalForm.phone || null,
+        wantsMarketingEmails: personalForm.wantsMarketingEmails,
       });
       setUser((prev) => ({ ...prev, ...data.data.user }));
       toast.success('Profile updated!');
@@ -203,8 +205,32 @@ const ProfileSettings = () => {
   /* loading skeleton */
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-eva-surface">
-        <div className="w-10 h-10 border-2 border-eva-outline border-t-eva-primary rounded-full animate-spin" />
+      <div className="min-h-screen pt-24 pb-24 px-4 sm:px-6 bg-eva-surface">
+        <div className="max-w-2xl mx-auto space-y-8">
+          
+          <div className="flex items-center gap-6">
+            <Skeleton className="h-20 w-20 rounded-full" />
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[...Array(4)].map((_, i) => (
+              <Skeleton key={i} className="h-20 w-full rounded-lg" />
+            ))}
+          </div>
+
+          <div className="bg-eva-surface-container-lowest outline outline-1 outline-eva-outline-variant/15 shadow-[0_4px_24px_rgba(27,28,25,0.05)] p-8 rounded-sm">
+            <div className="space-y-8">
+              {[...Array(3)].map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          </div>
+          
+        </div>
       </div>
     );
   }
@@ -288,6 +314,20 @@ const ProfileSettings = () => {
                 Email cannot be changed here
               </span>
             </div>
+
+            <div className="flex items-center gap-3 pt-2">
+              <input
+                type="checkbox"
+                id="wantsMarketingEmails"
+                checked={personalForm.wantsMarketingEmails}
+                onChange={(e) => setPersonalForm({ ...personalForm, wantsMarketingEmails: e.target.checked })}
+                className="w-4 h-4 text-eva-primary focus:ring-eva-primary border-eva-outline-variant/30 text-eva-primary accent-eva-primary"
+              />
+              <label htmlFor="wantsMarketingEmails" className="text-sm font-sans text-eva-on-surface-variant">
+                Receive marketing emails and promotional offers
+              </label>
+            </div>
+
             <div className="pt-2">
               <button
                 type="submit"

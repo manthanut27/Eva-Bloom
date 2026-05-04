@@ -78,9 +78,60 @@ async function sendPasswordResetEmail({ toEmail, resetToken, clientUrl }) {
   })
 }
 
+async function sendAbandonedCartEmail({ toEmail, fullName, clientUrl }) {
+  const from = process.env.EMAIL_FROM
+  if (!from) return
+  if (!toEmail) return
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827; max-width: 600px; margin: 0 auto;">
+      <h2 style="margin: 0 0 16px;">Did you forget something?</h2>
+      <p style="margin: 0 0 16px;">Hi ${fullName || 'there'}, we noticed you left some beautiful pieces in your cart.</p>
+      <a href="${clientUrl}/cart" style="display: inline-block; padding: 12px 24px; background-color: #1b1c19; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 4px; margin-bottom: 24px;">Return to Checkout</a>
+    </div>
+  `
+
+  return resend.emails.send({
+    from,
+    to: [toEmail],
+    subject: `EVA BLOOM | Don't miss out on your favorite pieces`,
+    html,
+  })
+}
+
+async function sendLowStockEmail({ lowStockVariants }) {
+  const from = process.env.EMAIL_FROM
+  const toEmail = process.env.ADMIN_EMAIL // Assuming you set this in .env
+  if (!from || !toEmail) return
+
+  if (lowStockVariants.length === 0) return
+
+  const itemsHtml = lowStockVariants.map(v => 
+    `<li>${v.product.name} (SKU: ${v.sku}, Size: ${v.size || 'N/A'}, Metal: ${v.metalColor || 'N/A'}) - <strong>${v.stockQty} left</strong></li>`
+  ).join('')
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827; max-width: 600px; margin: 0 auto;">
+      <h2 style="margin: 0 0 16px;">Low Stock Alert</h2>
+      <p style="margin: 0 0 16px;">The following variants are running low on stock:</p>
+      <ul>
+        ${itemsHtml}
+      </ul>
+    </div>
+  `
+
+  return resend.emails.send({
+    from,
+    to: [toEmail],
+    subject: `EVA BLOOM | Action Required: Low Stock Alert`,
+    html,
+  })
+}
+
 module.exports = { 
   sendOrderConfirmedEmail, 
   sendOrderDispatchedEmail,
-  sendPasswordResetEmail 
+  sendPasswordResetEmail,
+  sendAbandonedCartEmail,
+  sendLowStockEmail
 }
-

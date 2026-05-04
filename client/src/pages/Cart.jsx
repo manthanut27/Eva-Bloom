@@ -2,9 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Trash2, Plus, Minus, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const Cart = () => {
-  const { cartItems, removeFromCart, updateQuantity } = useCart();
+  const { cartItems, removeFromCart, updateQuantity, isCartLoading } = useCart();
 
   // Format price number back to Indian locale string
   const fmt = (n) =>
@@ -14,6 +15,34 @@ const Cart = () => {
     (sum, i) => sum + (i.priceNumber || 0) * i.quantity,
     0
   );
+
+  if (isCartLoading) {
+    return (
+      <div className="bg-eva-surface min-h-screen py-16">
+        <div className="max-w-6xl mx-auto px-6">
+          <h1 className="text-4xl font-serif text-eva-on-surface mb-10 border-b border-eva-outline/20 pb-4">
+            Your Shopping Bag
+          </h1>
+          <div className="flex flex-col lg:flex-row gap-12">
+            <div className="w-full lg:w-2/3 space-y-6">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="flex gap-6 py-6 border-b border-eva-outline/10">
+                  <Skeleton className="w-32 h-40" />
+                  <div className="space-y-4">
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="w-full lg:w-1/3">
+              <Skeleton className="h-48 w-full rounded-lg" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (cartItems.length === 0) {
     return (

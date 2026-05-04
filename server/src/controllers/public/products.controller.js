@@ -32,13 +32,67 @@ async function listProducts(req, res, next) {
     const search = req.query.search ? String(req.query.search).trim().toLowerCase() : undefined
     const sort = req.query.sort ? String(req.query.sort) : 'newest' // price_asc | price_desc | newest | rating
 
-    // Load active products + active variants in one shot, then filter in-memory.
-    // This keeps the initial backend simple and correct; we can optimize later.
+    // 1. Handle Full-Text Search (tsvector / ILIKE fallback)
+    let searchProductIds = null
+    if (search) {
+      try {
+        // Query search_vector if populated, otherwise fallback to ILIKE
+        const rawMatches = await prisma.$queryRaw`
+          SELECT id FROM "products"
+          WHERE search_vector @@ plainto_tsquery('english', ${search})
+             OR name ILIKE ${'%' + search + '%'}
+             OR description ILIKE ${'%' + search + '%'}
+        `
+        searchProductIds = rawMatches.map((r) => r.id)
+      } catch (err) {
+        // If search_vector column is completely uninitialized or fails, fallback to pure Prisma
+        console.warn('tsvector search failed, falling back to basic search', err.message)
+      }
+    }
+
+    // 2. Build the exact WHERE clause for PostgreSQL
+    const where = {
+      isActive: true,
+      ...(featured === true ? { isFeatured: true } : {}),
+      ...(categorySlug ? { category: { slug: categorySlug } } : {}),
+      ...(material ? { material } : {}),
+      ...(purity ? { purity } : {}),
+    }
+
+    if (searchProductIds !== null) {
+      where.id = { in: searchProductIds }
+    } else if (search) {
+      // Fallback if raw query exploded completely
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ]
+    }
+
+    // Variant-level filters using relations
+    const variantWhere = { isActive: true }
+    let hasVariantFilter = false
+
+    if (metalColor) { variantWhere.metalColor = metalColor; hasVariantFilter = true }
+    if (stoneType) { variantWhere.stoneType = stoneType; hasVariantFilter = true }
+    
+    // Note: Prisma doesn't easily let you say "minPrice of SOME variant".
+    // We will do a generic load and just filter out the specific variant array items if they don't match,
+    // or we can filter the product if *no* variants match the price range.
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      hasVariantFilter = true
+      variantWhere.price = {}
+      if (minPrice !== undefined) variantWhere.price.gte = minPrice
+      if (maxPrice !== undefined) variantWhere.price.lte = maxPrice
+    }
+
+    if (hasVariantFilter) {
+      where.variants = { some: variantWhere }
+    }
+
+    // Load active products + active variants
     const products = await prisma.product.findMany({
-      where: {
-        isActive: true,
-        ...(featured === true ? { isFeatured: true } : {}),
-      },
+      where,
       include: {
         category: { select: { id: true, name: true, slug: true } },
         images: {
@@ -47,7 +101,7 @@ async function listProducts(req, res, next) {
           select: { id: true, url: true, altText: true, isPrimary: true, sortOrder: true },
         },
         variants: {
-          where: { isActive: true },
+          where: variantWhere, // only load matching variants
           select: {
             id: true,
             sku: true,
@@ -67,23 +121,8 @@ async function listProducts(req, res, next) {
     for (const p of products) {
       if (!p.variants?.length) continue
 
-      if (categorySlug && p.category.slug !== categorySlug) continue
-      if (material && p.material !== material) continue
-      if (purity && p.purity !== purity) continue
-
       const prices = p.variants.map((v) => decimalToNumber(v.price))
       const minVariantPrice = Math.min(...prices)
-
-      if (minPrice !== undefined && minVariantPrice < minPrice) continue
-      if (maxPrice !== undefined && minVariantPrice > maxPrice) continue
-
-      if (metalColor && !p.variants.some((v) => v.metalColor === metalColor)) continue
-      if (stoneType && !p.variants.some((v) => v.stoneType === stoneType)) continue
-
-      if (search) {
-        const haystack = `${p.name ?? ''} ${p.description ?? ''} ${p.material ?? ''} ${p.purity ?? ''}`.toLowerCase()
-        if (!haystack.includes(search)) continue
-      }
 
       filtered.push({
         product: p,

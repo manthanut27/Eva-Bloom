@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Package, ChevronRight, ShoppingBag } from 'lucide-react';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
+import OrderRowSkeleton from '../../components/shared/OrderRowSkeleton';
 
 /* ─── helpers ─────────────────────────────────────────────── */
 const fmt = (n) => '₹' + Number(n).toLocaleString('en-IN');
@@ -26,17 +27,6 @@ const STATUS_LABEL = {
   PENDING: 'Pending', CONFIRMED: 'Confirmed',
   DISPATCHED: 'Dispatched', DELIVERED: 'Delivered', CANCELLED: 'Cancelled',
 };
-
-/* ─── skeleton row ────────────────────────────────────────── */
-const SkeletonRow = () => (
-  <tr className="animate-pulse border-b border-eva-outline-variant/20">
-    {[...Array(5)].map((_, i) => (
-      <td key={i} className="p-4">
-        <div className="h-4 bg-eva-surface-container-low rounded w-24" />
-      </td>
-    ))}
-  </tr>
-);
 
 /* ─── component ───────────────────────────────────────────── */
 const OrderHistory = () => {
@@ -117,7 +107,13 @@ const OrderHistory = () => {
           </thead>
           <tbody className="divide-y divide-eva-outline-variant/20">
             {isLoading ? (
-              [...Array(5)].map((_, i) => <SkeletonRow key={i} />)
+              [...Array(5)].map((_, i) => (
+                <tr key={i}>
+                  <td colSpan={6} className="p-2">
+                    <OrderRowSkeleton />
+                  </td>
+                </tr>
+              ))
             ) : orders.length === 0 ? (
               <tr>
                 <td colSpan={6} className="p-16 text-center">

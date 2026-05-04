@@ -19,7 +19,7 @@ async function getMe(req, res, next) {
         select: {
           id: true, email: true, fullName: true, phone: true,
           avatarUrl: true, role: true, isVerified: true,
-          createdAt: true, supabaseUid: true,
+          createdAt: true, supabaseUid: true, wantsMarketingEmails: true,
         },
       }),
       prisma.order.count({ where: { userId } }),
@@ -50,7 +50,7 @@ async function getMe(req, res, next) {
  */
 async function updateMe(req, res, next) {
   try {
-    const { fullName, phone, email, avatarUrl } = req.body
+    const { fullName, phone, email, avatarUrl, wantsMarketingEmails } = req.body
 
     // If changing email, make sure it isn't already taken
     if (email && email !== req.user.email) {
@@ -67,6 +67,7 @@ async function updateMe(req, res, next) {
         ...(phone !== undefined ? { phone: phone ? sanitizeText(phone) : null } : {}),
         ...(email ? { email: email.trim().toLowerCase() } : {}),
         ...(avatarUrl !== undefined ? { avatarUrl } : {}),
+        ...(wantsMarketingEmails !== undefined ? { wantsMarketingEmails: Boolean(wantsMarketingEmails) } : {}),
       },
       select: {
         id: true,
@@ -76,6 +77,7 @@ async function updateMe(req, res, next) {
         avatarUrl: true,
         role: true,
         isVerified: true,
+        wantsMarketingEmails: true,
       },
     })
 

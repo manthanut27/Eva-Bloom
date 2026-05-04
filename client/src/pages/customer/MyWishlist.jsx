@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
 import { useCart } from '../../context/CartContext';
+import ProductCardSkeleton from '../../components/shared/ProductCardSkeleton';
 
 const MyWishlist = () => {
   const [wishlistItems, setWishlistItems] = useState([]);
@@ -58,8 +59,16 @@ const MyWishlist = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen pt-24 flex items-center justify-center bg-eva-surface">
-        <div className="w-10 h-10 border-2 border-eva-outline border-t-eva-primary rounded-full animate-spin" />
+      <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-eva-surface">
+        <div className="flex justify-between items-end mb-10 border-b border-eva-outline-variant/30 pb-4">
+          <div>
+            <div className="text-eva-on-surface-variant text-sm font-sans mb-2 inline-block">&larr; Back to Profile</div>
+            <h1 className="text-4xl font-serif text-eva-on-surface">My Wishlist</h1>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+          {[...Array(6)].map((_, i) => <ProductCardSkeleton key={i} />)}
+        </div>
       </div>
     );
   }

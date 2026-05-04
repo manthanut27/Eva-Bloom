@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useCart } from '../../context/CartContext';
 import api from '../../lib/api';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function loadScript(src) {
   return new Promise((resolve) => {
@@ -17,7 +18,7 @@ function loadScript(src) {
 
 const Checkout = () => {
   const navigate = useNavigate();
-  const { cartItems, subtotal, clearCart } = useCart();
+  const { cartItems, subtotal, clearCart, isCartLoading } = useCart();
   const [paymentMethod, setPaymentMethod] = useState('razorpay');
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -165,6 +166,25 @@ const Checkout = () => {
     }
   };
 
+  const isLoading = isCartLoading || addressLoading;
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-eva-surface">
+        <h1 className="text-4xl font-serif text-eva-on-surface mb-10">Checkout</h1>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+          <div className="lg:col-span-7 space-y-10">
+            <Skeleton className="h-48 w-full rounded-lg" />
+            <Skeleton className="h-48 w-full rounded-lg" />
+          </div>
+          <div className="lg:col-span-5">
+            <Skeleton className="h-96 w-full rounded-lg" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-eva-surface">
       <h1 className="text-4xl font-serif text-eva-on-surface mb-10">Checkout</h1>
@@ -176,9 +196,7 @@ const Checkout = () => {
           <section className="bg-eva-surface-container-lowest p-8 shadow-[0_10px_40px_rgba(27,28,25,0.04)] outline outline-1 outline-eva-outline-variant/15">
             <h2 className="text-2xl font-serif text-eva-on-surface mb-6">1. Shipping Address</h2>
 
-            {addressLoading ? (
-              <div className="w-6 h-6 border-2 border-eva-outline border-t-eva-primary rounded-full animate-spin" />
-            ) : addresses.length === 0 ? (
+            {addresses.length === 0 ? (
               <div className="space-y-4 font-sans text-sm">
                 <p className="text-eva-on-surface-variant italic">No saved addresses.</p>
                 <button

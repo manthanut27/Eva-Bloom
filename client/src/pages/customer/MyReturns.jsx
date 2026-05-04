@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
+import ReturnRowSkeleton from '../../components/shared/ReturnRowSkeleton';
 
 const MyReturns = () => {
   const [showForm, setShowForm] = useState(false);
@@ -88,8 +89,16 @@ const MyReturns = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen pt-24 flex items-center justify-center bg-eva-surface">
-        <div className="w-10 h-10 border-2 border-eva-outline border-t-eva-primary rounded-full animate-spin" />
+      <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto bg-eva-surface">
+        <div className="flex justify-between items-end mb-10 border-b border-eva-outline-variant/30 pb-4">
+          <div>
+            <div className="text-eva-on-surface-variant text-sm font-sans mb-2 inline-block">&larr; Back to Profile</div>
+            <h1 className="text-4xl font-serif text-eva-on-surface">My Returns</h1>
+          </div>
+        </div>
+        <div className="space-y-4">
+          {[...Array(3)].map((_, i) => <ReturnRowSkeleton key={i} />)}
+        </div>
       </div>
     );
   }

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Filter, ChevronDown } from 'lucide-react';
 import api from '../lib/api';
+import ProductCardSkeleton from '../components/shared/ProductCardSkeleton';
 
 const fmt = (n) => '₹' + Number(n).toLocaleString('en-IN');
 
@@ -126,13 +127,9 @@ const Shop = () => {
             </div>
 
             {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                {[...Array(6)].map((_, i) => (
-                  <div key={i} className="animate-pulse">
-                    <div className="bg-eva-surface-container-low rounded-lg h-[350px] mb-4" />
-                    <div className="h-4 bg-eva-surface-container-low rounded w-3/4 mx-auto mb-2" />
-                    <div className="h-3 bg-eva-surface-container-low rounded w-1/2 mx-auto" />
-                  </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+                {[...Array(8)].map((_, i) => (
+                  <ProductCardSkeleton key={i} />
                 ))}
               </div>
             ) : products.length === 0 ? (
@@ -145,7 +142,7 @@ const Shop = () => {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
                 {products.map((item) => (
                   <Link to={`/product/${item.slug}`} key={item.id} className="group cursor-pointer block">
                     <div className="bg-eva-surface-container-low p-6 rounded-lg mb-4 shadow-sm group-hover:shadow-lg transition-shadow duration-500 min-h-[300px] flex items-center justify-center relative overflow-hidden">

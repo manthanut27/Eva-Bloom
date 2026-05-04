@@ -4,6 +4,7 @@ import { Heart, Truck, ShieldCheck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import api from '../lib/api';
 import toast from 'react-hot-toast';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const fmt = (n) => '₹' + Number(n).toLocaleString('en-IN');
 
@@ -50,8 +51,30 @@ const ProductDetail = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-eva-surface">
-        <div className="w-10 h-10 border-2 border-eva-outline border-t-eva-primary rounded-full animate-spin" />
+      <div className="bg-eva-surface min-h-screen pt-12 pb-24">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex flex-col lg:flex-row gap-16">
+            <div className="w-full lg:w-1/2 flex flex-col gap-4">
+              <Skeleton className="aspect-square w-full rounded-xl" />
+              <div className="flex gap-4">
+                {[...Array(4)].map((_, i) => (
+                  <Skeleton key={i} className="h-16 w-16 rounded-md" />
+                ))}
+              </div>
+            </div>
+            <div className="w-full lg:w-1/2 pt-4 flex flex-col gap-6">
+              <Skeleton className="h-6 w-48" />
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-6 w-32" />
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+              </div>
+              <Skeleton className="h-10 w-full mt-4" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

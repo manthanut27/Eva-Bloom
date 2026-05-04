@@ -23,6 +23,8 @@ PostgreSQL Database (Supabase)
 - **Supabase Auth** = handles Google login
 - **Resend** = handles outgoing transactional emails
 - **React Email / Babel** = dynamic HTML email template generation
+- **Cron** = background jobs for automated tasks
+- **Sentry** = error monitoring and performance tracking
 
 ---
 
@@ -108,6 +110,7 @@ PostgreSQL Database (Supabase)
 - [x] Upload Avatar directly to Supabase storage bucket
 - [x] See your account stats (total orders, wishlist items, etc.)
 - [x] Change password (for email users only)
+- [x] Manage notification preferences (toggle email alerts)
 - [x] Sign out / Delete account
 
 ### ✅ Admin Operations
@@ -122,12 +125,18 @@ PostgreSQL Database (Supabase)
 - [x] Order Confirmed emails dispatch automatically (COD & Razorpay).
 - [x] Order Dispatched emails dispatch triggered by Admin status updates including tracking references.
 
+### ✅ Background Jobs
+- [x] Abandoned cart reminders running automatically via node-cron
+- [x] Low-stock alerts sent to admin daily
+
 ### ✅ Database & Security
 - [x] Products seeded (8 products, 4 categories)
 - [x] Passwords hashed with bcrypt
 - [x] JWT tokens expire after 7 days
 - [x] Secure cookie (XSS-safe) & Rate limiting
 - [x] Input sanitization & CORS setup
+- [x] PostgreSQL full-text search for powerful product queries
+- [x] Sentry integration for production error logging
 
 ---
 
@@ -149,7 +158,6 @@ PostgreSQL Database (Supabase)
 ### 🟢 Nice to Have (Phase 2)
 
 8. **Shared Wishlist page** — public link to share your wishlist.
-9. **Notification preferences** — toggle email notifications.
 
 ---
 

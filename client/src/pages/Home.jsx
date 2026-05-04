@@ -1,14 +1,40 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import ProductCardSkeleton from '../components/shared/ProductCardSkeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const Home = () => {
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Simulate loading data to show skeletons
+    const timer = setTimeout(() => {
+      setLoading(false);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, []);
   const featuredImage = "https://images.unsplash.com/photo-1599643478514-4a4e06263f17?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
   
 
   return (
     <div className="bg-eva-surface min-h-screen">
-      
+      {loading ? (
+        <div className="pt-24 px-6 max-w-7xl mx-auto pb-24">
+          <Skeleton className="h-64 w-full rounded-xl mb-16" />
+          
+          <h2 className="font-serif text-3xl md:text-5xl mb-8">Featured Curation</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-16">
+            {[...Array(4)].map((_, i) => <ProductCardSkeleton key={i} />)}
+          </div>
+          
+          <h2 className="font-serif text-3xl md:text-5xl mb-8">New Arrivals</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            {[...Array(4)].map((_, i) => <ProductCardSkeleton key={i} />)}
+          </div>
+        </div>
+      ) : (
+        <>
       {/* Cinematic Hero */}
       <section className="relative h-screen w-full flex items-center justify-center overflow-hidden pt-20">
         <div className="absolute inset-0 z-0 h-full w-full">
@@ -95,7 +121,6 @@ const Home = () => {
           </div>
         </div>
       </section>
-
       {/* Brand Ethos */}
       <section className="bg-eva-surface-low py-32">
         <div className="max-w-4xl mx-auto px-6 text-center">
@@ -106,7 +131,8 @@ const Home = () => {
           <p className="uppercase tracking-widest text-sm font-semibold text-eva-on-surface-variant">The Founder</p>
         </div>
       </section>
-
+      </>
+      )}
     </div>
   );
 };
