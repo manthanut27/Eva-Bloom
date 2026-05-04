@@ -104,15 +104,25 @@ async function login(req, res, next) {
 
 async function googleAuth(req, res, next) {
   try {
+    console.log('=== GOOGLE AUTH DEBUG ===')
+    console.log('Body keys:', Object.keys(req.body))
+    console.log('supabaseToken exists:', !!req.body.supabaseToken)
+    console.log('Token preview:', req.body.supabaseToken?.substring(0, 20))
+
     const { supabaseToken } = req.body
+    console.log('Received token:', supabaseToken ? 'exists' : 'missing')
     if (!supabaseToken) {
-      return res.status(400).json({ success: false, error: { message: 'Missing supabaseToken' } })
+      console.log('ERROR: No token in request body')
+      return res.status(400).json({ success: false, error: { code: 'NO_TOKEN', message: 'No supabase token received' } })
     }
 
     // Verify the token with Supabase admin SDK
     const { data: { user: sbUser }, error } = await supabaseAdmin.auth.getUser(supabaseToken)
+    console.log('Supabase verify - user:', sbUser?.email)
+    console.log('Supabase verify - error:', error?.message)
+    console.log('Supabase verify result:', { user: !!sbUser, error })
     if (error || !sbUser) {
-      return res.status(401).json({ success: false, error: { message: 'Invalid Supabase token' } })
+      return res.status(401).json({ success: false, error: { code: 'INVALID_SUPABASE_TOKEN', message: 'Invalid Supabase token' } })
     }
 
     const email = sbUser.email

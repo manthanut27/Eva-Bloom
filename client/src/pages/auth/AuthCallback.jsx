@@ -19,32 +19,64 @@ const AuthCallback = () => {
     if (called.current) return;
     called.current = true;
 
-    async function exchangeToken() {
+    async function handleAuth() {
       try {
-        // Supabase automatically parses the hash and sets the session
-        const { data: { session }, error } = await supabase.auth.getSession();
-
-        if (error || !session?.access_token) {
-          throw new Error(error?.message || 'No session found after OAuth redirect');
+        console.log('AuthCallback: Checking session...');
+        
+        // Try getting session immediately
+        let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        
+        // If session is null, wait for onAuthStateChange as fallback
+        if (!session) {
+          console.log('AuthCallback: No session found, waiting for auth state change...');
+          const { data: authListener } = supabase.auth.onAuthStateChange((event, s) => {
+            if (event === 'SIGNED_IN' && s) {
+              authListener.subscription.unsubscribe();
+              exchangeToken(s);
+            }
+          });
+          return;
         }
 
-        // Exchange Supabase token for our custom JWT
+        if (sessionError) throw sessionError;
+        await exchangeToken(session);
+      } catch (err) {
+        console.error('AuthCallback error:', err);
+        toast.error('Authentication failed');
+        navigate('/login', { replace: true });
+      }
+    }
+
+    async function exchangeToken(session) {
+      console.log('=== AUTH CALLBACK DEBUG ===');
+      console.log('Session exists:', !!session);
+      console.log('Access token:', session?.access_token?.substring(0, 20) + '...');
+      console.log('Token type:', typeof session?.access_token);
+      console.log('User:', session?.user?.email);
+
+      try {
+        console.log('AuthCallback: Exchanging token...');
         const { data } = await api.post('/auth/google', {
           supabaseToken: session.access_token,
         });
 
+        console.log('Backend response:', data);
         setUserFromToken(data.data.user, data.data.token);
         toast.success('Signed in with Google!');
         navigate('/account/profile', { replace: true });
       } catch (err) {
+        console.log('Backend error status:', err.response?.status);
+        console.log('Backend error data:', err.response?.data);
+        console.log('Full error:', err.message);
+        console.error('Exchange error:', err);
         const msg = err.response?.data?.error?.message || err.message || 'Google sign-in failed';
         toast.error(msg);
         navigate('/login', { replace: true });
       }
     }
 
-    exchangeToken();
-  }, [navigate]);
+    handleAuth();
+  }, [navigate, setUserFromToken]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-eva-surface">
