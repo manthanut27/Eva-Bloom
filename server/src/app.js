@@ -8,10 +8,21 @@ const { errorHandler } = require('./middleware/errorHandler.middleware')
 
 const app = express()
 
+// Build the list of allowed origins from the FRONTEND_URL env var.
+// Supports a comma-separated list so you can allow both Vercel production
+// and preview URLs, e.g.: "https://eva-bloom.vercel.app,https://eva-bloom-*.vercel.app"
+const rawOrigins = process.env.FRONTEND_URL || 'http://localhost:5173'
+const allowedOrigins = rawOrigins.split(',').map(o => o.trim()).filter(Boolean)
+
 app.use(helmet())
 app.use(cookieParser()) // Must be before routes so req.cookies is populated
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: (origin, callback) => {
+    // Allow requests with no origin (server-to-server, curl, Postman)
+    if (!origin) return callback(null, true)
+    if (allowedOrigins.includes(origin)) return callback(null, true)
+    return callback(new Error(`CORS: origin '${origin}' not allowed`))
+  },
   credentials: true,
 }))
 app.use('/api/payments/webhook', express.raw({ type: 'application/json' }))

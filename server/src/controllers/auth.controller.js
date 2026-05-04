@@ -201,7 +201,8 @@ async function forgotPassword(req, res, next) {
       }
     })
 
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173'
+    // Use FRONTEND_URL (same var used for CORS) — avoids the CLIENT_URL vs FRONTEND_URL split
+    const clientUrl = process.env.FRONTEND_URL || process.env.CLIENT_URL || 'http://localhost:5173'
     await sendPasswordResetEmail({
       toEmail: user.email,
       resetToken: rawToken, // Send the unhashed token to the user
