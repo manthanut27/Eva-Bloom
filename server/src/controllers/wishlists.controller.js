@@ -101,7 +101,7 @@ async function shareWishlist(req, res, next) {
       data: { shareToken: token },
     })
 
-    const base = process.env.FRONTEND_URL || 'http://localhost:5173'
+    const base = process.env.FRONTEND_URL || process.env.CLIENT_URL || 'http://localhost:5173'
     const shareUrl = `${base}/wishlist/${token}`
 
     return res.json({ success: true, data: { shareToken: token, shareUrl } })

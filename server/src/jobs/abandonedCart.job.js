@@ -34,7 +34,7 @@ const startAbandonedCartJob = () => {
         }
       })
 
-      const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173'
+      const clientUrl = process.env.FRONTEND_URL || process.env.CLIENT_URL || 'http://localhost:5173'
 
       for (const user of usersWithOldCarts) {
         await sendAbandonedCartEmail({
