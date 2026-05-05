@@ -74,9 +74,6 @@ async function listApprovedReviewsForProduct(req, res, next) {
     const reviews = await prisma.review.findMany({
       where: { productId, isApproved: true },
       orderBy: { createdAt: 'desc' },
-      include: {
-        user: { select: { fullName: true } },
-      },
       select: {
         id: true,
         rating: true,
@@ -85,7 +82,9 @@ async function listApprovedReviewsForProduct(req, res, next) {
         photoUrls: true,
         isApproved: true,
         createdAt: true,
-        user: { select: { fullName: true } },
+        user: {
+          select: { fullName: true },
+        },
       },
     })
 

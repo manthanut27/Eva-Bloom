@@ -8,6 +8,10 @@ const { errorHandler } = require('./middleware/errorHandler.middleware')
 
 const app = express()
 
+// Trust the first proxy hop (required on Render/Heroku/Railway behind a load balancer).
+// Without this, the rate limiter throws: "X-Forwarded-For header is set but trust proxy is false"
+app.set('trust proxy', 1)
+
 app.use(helmet())
 app.use(cookieParser()) // Must be before routes so req.cookies is populated
 app.use(cors({
