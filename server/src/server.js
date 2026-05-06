@@ -33,9 +33,9 @@ async function main() {
     console.error('Check your DATABASE_URL in .env')
     process.exit(1)
   }
-  app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`)
-    console.log(`Health: http://localhost:${PORT}/api/health`)
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://0.0.0.0:${PORT}`)
+    console.log(`Health: http://0.0.0.0:${PORT}/api/health`)
   })
 }
 
