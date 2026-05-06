@@ -37,8 +37,9 @@ async function createRazorpayOrder({ userId, addressId, couponCode }) {
   const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET
   if (!razorpayKeySecret) throw new Error('Missing RAZORPAY_KEY_SECRET')
 
-  const result = await prisma.$transaction(async (tx) => {
-    const created = await createOrderFromCart({
+  // Step 1: Create the order in the DB (only DB operations inside the transaction).
+  const created = await prisma.$transaction(async (tx) => {
+    return await createOrderFromCart({
       tx,
       userId,
       addressId,
@@ -46,31 +47,33 @@ async function createRazorpayOrder({ userId, addressId, couponCode }) {
       paymentMethod: 'RAZORPAY',
       deductStockNow: false,
     })
+  }, { timeout: 30000 })
 
-    const amountPaise = Math.round(created.totalAmount * 100)
+  const amountPaise = Math.round(created.totalAmount * 100)
 
-    const rzOrder = await razorpay.orders.create({
-      amount: amountPaise,
-      currency,
-      receipt: created.orderId,
-      payment_capture: 1,
-    })
+  // Step 2: Call the external Razorpay API OUTSIDE the transaction.
+  const rzOrder = await razorpay.orders.create({
+    amount: amountPaise,
+    currency,
+    receipt: created.orderId,
+    payment_capture: 1,
+  })
 
+  // Step 3: Update the payment record with the Razorpay order ID.
+  await prisma.$transaction(async (tx) => {
     await tx.payment.update({
       where: { orderId: created.orderId },
       data: { razorpayOrderId: rzOrder.id },
     })
+  }, { timeout: 30000 })
 
-    return {
-      orderId: created.orderId,
-      orderNumber: created.orderNumber,
-      razorpayOrderId: rzOrder.id,
-      amount: amountPaise,
-      currency,
-    }
-  })
-
-  return result
+  return {
+    orderId: created.orderId,
+    orderNumber: created.orderNumber,
+    razorpayOrderId: rzOrder.id,
+    amount: amountPaise,
+    currency,
+  }
 }
 
 async function confirmOrderCaptureInDbTx({ tx, orderId, paymentId, signature }) {
