@@ -2,9 +2,9 @@ const React = require('react')
 const { render } = require('@react-email/render')
 const resend = require('../config/resend')
 
-// Import our new React Email templates (.jsx)
-const OrderConfirmedEmail = require('./emails/OrderConfirmed.jsx').default
-const OrderDispatchedEmail = require('./emails/OrderDispatched.jsx').default
+// Import React Email templates (plain JS, no JSX)
+const { OrderConfirmed: OrderConfirmedEmail } = require('./emails/OrderConfirmed.jsx')
+const { OrderDispatched: OrderDispatchedEmail } = require('./emails/OrderDispatched.jsx')
 
 function buildPasswordResetHtml({ resetToken, clientUrl }) {
   const resetLink = `${clientUrl}/reset-password?token=${resetToken}`
@@ -24,14 +24,15 @@ async function sendOrderConfirmedEmail({ toEmail, fullName, orderNumber, totalAm
   if (!from) throw new Error('Missing EMAIL_FROM in env')
   if (!toEmail) throw new Error('Missing recipient email')
 
+  // Use React.createElement instead of JSX — no babel/register needed
   const html = await render(
-    <OrderConfirmedEmail 
-      orderNumber={orderNumber} 
-      fullName={fullName || 'Customer'}
-      totalAmount={totalAmount}
-      items={items}
-      shippingAddress={shippingAddress}
-    />
+    React.createElement(OrderConfirmedEmail, {
+      orderNumber,
+      fullName: fullName || 'Customer',
+      totalAmount,
+      items,
+      shippingAddress,
+    })
   )
 
   return resend.emails.send({
@@ -47,12 +48,13 @@ async function sendOrderDispatchedEmail({ toEmail, fullName, orderNumber, tracki
   if (!from) throw new Error('Missing EMAIL_FROM in env')
   if (!toEmail) throw new Error('Missing recipient email')
 
+  // Use React.createElement instead of JSX — no babel/register needed
   const html = await render(
-    <OrderDispatchedEmail 
-      orderNumber={orderNumber} 
-      fullName={fullName || 'Customer'}
-      trackingNumber={trackingNumber}
-    />
+    React.createElement(OrderDispatchedEmail, {
+      orderNumber,
+      fullName: fullName || 'Customer',
+      trackingNumber,
+    })
   )
 
   return resend.emails.send({
@@ -101,12 +103,12 @@ async function sendAbandonedCartEmail({ toEmail, fullName, clientUrl }) {
 
 async function sendLowStockEmail({ lowStockVariants }) {
   const from = process.env.EMAIL_FROM
-  const toEmail = process.env.ADMIN_EMAIL // Assuming you set this in .env
+  const toEmail = process.env.ADMIN_EMAIL
   if (!from || !toEmail) return
 
   if (lowStockVariants.length === 0) return
 
-  const itemsHtml = lowStockVariants.map(v => 
+  const itemsHtml = lowStockVariants.map(v =>
     `<li>${v.product.name} (SKU: ${v.sku}, Size: ${v.size || 'N/A'}, Metal: ${v.metalColor || 'N/A'}) - <strong>${v.stockQty} left</strong></li>`
   ).join('')
 

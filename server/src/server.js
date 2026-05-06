@@ -1,7 +1,4 @@
 require('dotenv').config()
-require('@babel/register')({
-  presets: ['@babel/preset-react'],
-})
 
 const Sentry = require('@sentry/node')
 const { nodeProfilingIntegration } = require('@sentry/profiling-node')
