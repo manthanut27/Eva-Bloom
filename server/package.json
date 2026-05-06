@@ -13,9 +13,6 @@
   },
   "type": "commonjs",
   "dependencies": {
-    "@babel/core": "^7.29.0",
-    "@babel/preset-react": "^7.28.5",
-    "@babel/register": "^7.28.6",
     "@prisma/client": "^6.19.2",
     "@react-email/components": "^1.0.10",
     "@react-email/render": "^2.0.4",
@@ -46,9 +43,9 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@babel/core": "^7.26.0",
-    "@babel/preset-react": "^7.26.3",
-    "@babel/register": "^7.25.9",
+    "@babel/core": "^7.29.0",
+    "@babel/preset-react": "^7.28.5",
+    "@babel/register": "^7.29.3",
     "@eslint/js": "^10.0.1",
     "@react-email/render": "^1.0.4",
     "eslint": "^10.1.0",
