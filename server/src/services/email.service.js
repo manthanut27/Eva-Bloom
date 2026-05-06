@@ -2,9 +2,9 @@ const React = require('react')
 const { render } = require('@react-email/render')
 const resend = require('../config/resend')
 
-// Import React Email templates (plain JS, no JSX)
-const { OrderConfirmed: OrderConfirmedEmail } = require('./emails/OrderConfirmed.jsx')
-const { OrderDispatched: OrderDispatchedEmail } = require('./emails/OrderDispatched.jsx')
+// Import React Email templates (plain CJS, no JSX)
+const { OrderConfirmed: OrderConfirmedEmail } = require('./emails/OrderConfirmed.js')
+const { OrderDispatched: OrderDispatchedEmail } = require('./emails/OrderDispatched.js')
 
 function buildPasswordResetHtml({ resetToken, clientUrl }) {
   const resetLink = `${clientUrl}/reset-password?token=${resetToken}`
