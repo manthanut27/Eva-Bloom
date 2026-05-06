@@ -1,4 +1,5 @@
 const prisma = require('../config/db')
+const { Prisma } = require('@prisma/client')
 const { validateAndApplyCoupon } = require('./coupon.service')
 const { deductStockAtomically } = require('./inventory.service')
 
@@ -51,7 +52,7 @@ function serializeProductSnapshot({ product, variant, primaryImageUrl }) {
 async function generateOrderNumber({ tx, year }) {
   // Preferred path: if your DB has a postgres sequence.
   try {
-    const rows = await tx.$queryRaw('SELECT nextval(\'order_number_seq\')::bigint AS seq')
+    const rows = await tx.$queryRaw`SELECT nextval('order_number_seq')::bigint AS seq`
     const seq = Number(rows?.[0]?.seq)
     if (Number.isFinite(seq) && seq > 0) {
       const padded = String(seq).padStart(5, '0')
