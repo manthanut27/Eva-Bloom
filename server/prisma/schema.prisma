@@ -96,7 +96,6 @@ model User {
   wishlistItems Wishlist[]
   reviews       Review[]
   returns       Return[]
-  notifications Notification[]
   auditLogs     AuditLog[]
 
   @@index([role])
@@ -340,7 +339,6 @@ model Order {
   items          OrderItem[]
   payment        Payment?
   returns        Return[]
-  notifications  Notification[]
   reviews        Review[]
 
   @@index([userId])
@@ -485,33 +483,6 @@ model Review {
   @@map("reviews")
 }
 
-// ─────────────────────────────────────────────────────────────────
-// NOTIFICATIONS
-// ─────────────────────────────────────────────────────────────────
-
-model Notification {
-  id        String   @id @default(uuid())
-  createdAt DateTime @default(now()) @map("created_at")
-
-  userId    String   @map("user_id")
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // Types: order_confirmed, order_dispatched, order_delivered,
-  //        return_approved, return_rejected, review_approved
-  type      String
-  title     String
-  body      String?
-  isRead    Boolean  @default(false) @map("is_read")
-  link      String?  // e.g. /account/orders/[orderId]
-
-  // Optional link to related order
-  orderId   String?  @map("order_id")
-  order     Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
-
-  @@index([userId])
-  @@index([isRead])
-  @@map("notifications")
-}
 
 // ─────────────────────────────────────────────────────────────────
 // AUDIT LOGS

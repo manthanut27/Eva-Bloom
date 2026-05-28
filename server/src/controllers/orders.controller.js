@@ -38,7 +38,7 @@ async function validateCouponApi(req, res, next) {
     // We need the user's cart subtotal to validate against the coupon's minOrderValue
     const userId = req.user.id
     const cartItems = await prisma.cartItem.findMany({
-      where: { cart: { userId } },
+      where: { userId },
       include: { variant: { include: { product: true } } },
     })
 

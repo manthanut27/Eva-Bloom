@@ -1,4 +1,5 @@
 const prisma = require('../../config/db')
+const { createAuditLog } = require('../../services/audit.service')
 
 async function listAdminCustomers(req, res, next) {
   try {
@@ -47,6 +48,15 @@ async function toggleCustomerBan(req, res, next) {
       where: { id },
       data: { isBanned: Boolean(isBanned) },
       select: { id: true, email: true, isBanned: true }
+    })
+
+    await createAuditLog({
+      adminId: req.user.id,
+      action: updated.isBanned ? 'user.ban' : 'user.unban',
+      entityType: 'user',
+      entityId: updated.id,
+      diff: { before: user, after: updated },
+      ipAddress: req.ip,
     })
 
     return res.json({ success: true, data: updated })

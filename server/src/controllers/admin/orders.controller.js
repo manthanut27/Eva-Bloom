@@ -1,4 +1,5 @@
 const prisma = require('../../config/db')
+const { createAuditLog } = require('../../services/audit.service')
 
 function decimalToNumber(value) {
   if (value == null) return null
@@ -125,6 +126,15 @@ async function updateOrderStatus(req, res, next) {
         trackingNumber: updated.trackingNumber || trackingNumber || ''
       }).catch(err => console.error('Failed to send dispatch email', err))
     }
+
+    await createAuditLog({
+      adminId: req.user.id,
+      action: 'order.status_update',
+      entityType: 'order',
+      entityId: updated.id,
+      diff: { before: existingOrder, after: updated },
+      ipAddress: req.ip,
+    })
 
     return res.json({ success: true, data: updated })
   } catch (err) {

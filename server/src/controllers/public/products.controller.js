@@ -1,4 +1,5 @@
 const prisma = require('../../config/db')
+const redis = require('../../config/redis')
 
 function decimalToNumber(value) {
   if (value == null) return null
@@ -16,6 +17,24 @@ function normalizeBool(input) {
 
 async function listProducts(req, res, next) {
   try {
+    // 0. Cache read
+    let cacheKey = null
+    let cachedData = null
+    try {
+      const sortedQuery = Object.keys(req.query).sort().reduce((acc, key) => {
+        acc[key] = req.query[key]
+        return acc
+      }, {})
+      cacheKey = `catalog:list:${JSON.stringify(sortedQuery)}`
+      cachedData = await redis.get(cacheKey)
+    } catch (redisErr) {
+      console.error('Redis cache read failed for catalog list:', redisErr.message)
+    }
+
+    if (cachedData) {
+      return res.json(cachedData)
+    }
+
     const page = Math.max(1, parseInt(req.query.page ?? '1', 10))
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit ?? '20', 10)))
 
@@ -183,11 +202,21 @@ async function listProducts(req, res, next) {
       }
     })
 
-    return res.json({
+    const responsePayload = {
       success: true,
       data,
       meta: { total, page: safePage, limit, totalPages },
-    })
+    }
+
+    try {
+      if (cacheKey) {
+        await redis.set(cacheKey, responsePayload, { ex: 300 })
+      }
+    } catch (redisErr) {
+      console.error('Redis cache write failed for catalog list:', redisErr.message)
+    }
+
+    return res.json(responsePayload)
   } catch (err) {
     return next(err)
   }
@@ -196,6 +225,20 @@ async function listProducts(req, res, next) {
 async function getProductBySlug(req, res, next) {
   try {
     const slug = String(req.params.slug)
+
+    // 0. Cache read
+    let cacheKey = null
+    let cachedData = null
+    try {
+      cacheKey = `product:detail:${slug}`
+      cachedData = await redis.get(cacheKey)
+    } catch (redisErr) {
+      console.error(`Redis cache read failed for product detail (${slug}):`, redisErr.message)
+    }
+
+    if (cachedData) {
+      return res.json(cachedData)
+    }
 
     const product = await prisma.product.findUnique({
       where: { slug, isActive: true },
@@ -229,7 +272,7 @@ async function getProductBySlug(req, res, next) {
     const reviewCount = reviewRows.length
     const averageRating = reviewCount ? reviewRows.reduce((a, r) => a + Number(r.rating), 0) / reviewCount : 0
 
-    return res.json({
+    const responsePayload = {
       success: true,
       data: {
         id: product.id,
@@ -263,7 +306,17 @@ async function getProductBySlug(req, res, next) {
         averageRating,
         reviewCount,
       },
-    })
+    }
+
+    try {
+      if (cacheKey) {
+        await redis.set(cacheKey, responsePayload, { ex: 300 })
+      }
+    } catch (redisErr) {
+      console.error(`Redis cache write failed for product detail (${slug}):`, redisErr.message)
+    }
+
+    return res.json(responsePayload)
   } catch (err) {
     return next(err)
   }

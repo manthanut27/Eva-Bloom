@@ -4,7 +4,7 @@ const sanitizeHtml = require('sanitize-html')
 const crypto = require('crypto')
 const prisma = require('../config/db')
 const supabaseAdmin = require('../config/supabase')
-const { sendPasswordResetEmail } = require('../services/email.service')
+const { sendPasswordResetEmail, sendWelcomeEmail } = require('../services/email.service')
 
 const JWT_SECRET = process.env.JWT_SECRET || 
   (process.env.NODE_ENV === 'development' ? 'dev-only-secret' : (() => { throw new Error('JWT_SECRET environment variable is required in production') })());
@@ -57,6 +57,11 @@ async function register(req, res, next) {
     const token = issueToken(user)
     // Set HttpOnly cookie + also return token in body for mobile/API clients
     res.cookie('auth_token', token, COOKIE_OPTIONS)
+
+    sendWelcomeEmail({ toEmail: user.email, fullName: user.fullName }).catch(err =>
+      console.error('[Welcome Email] Failed to send welcome email:', err.message)
+    )
+
     res.status(201).json({
       success: true,
       data: {

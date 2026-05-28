@@ -1,5 +1,7 @@
 const prisma = require('../../config/db')
+const { createAuditLog } = require('../../services/audit.service')
 const { sanitizeText } = require('../../lib/sanitize')
+const { invalidateCatalog, invalidateProductDetail, invalidateProduct } = require('../../services/cache.service')
 
 function decimalToNumber(value) {
   if (value == null) return null
@@ -169,6 +171,18 @@ async function createProduct(req, res, next) {
       return product
     })
 
+    await createAuditLog({
+      adminId: req.user.id,
+      action: 'product.create',
+      entityType: 'product',
+      entityId: created.id,
+      diff: { after: created },
+      ipAddress: req.ip,
+    })
+
+    // Invalidate cache
+    await invalidateCatalog()
+
     return res.status(201).json({ success: true, data: created })
   } catch (err) {
     return next(err)
@@ -193,6 +207,8 @@ async function updateProduct(req, res, next) {
       metaDescription,
       images,
     } = req.body
+
+    const beforeUpdate = await prisma.product.findUnique({ where: { id } })
 
     const updated = await prisma.$transaction(async (tx) => {
       const product = await tx.product.update({
@@ -235,6 +251,21 @@ async function updateProduct(req, res, next) {
       return product
     })
 
+    await createAuditLog({
+      adminId: req.user.id,
+      action: 'product.update',
+      entityType: 'product',
+      entityId: updated.id,
+      diff: { before: beforeUpdate, after: updated },
+      ipAddress: req.ip,
+    })
+
+    // Invalidate caches
+    await invalidateProduct(beforeUpdate.slug)
+    if (updated.slug !== beforeUpdate.slug) {
+      await invalidateProductDetail(updated.slug)
+    }
+
     return res.json({ success: true, data: updated })
   } catch (err) {
     return next(err)
@@ -244,10 +275,25 @@ async function updateProduct(req, res, next) {
 async function softDeleteProduct(req, res, next) {
   try {
     const id = req.params.id
+    const beforeDelete = await prisma.product.findUnique({ where: { id } })
+
     const updated = await prisma.$transaction(async (tx) => {
       await tx.productVariant.updateMany({ where: { productId: id }, data: { isActive: false } })
       return tx.product.update({ where: { id }, data: { isActive: false } })
     })
+
+    await createAuditLog({
+      adminId: req.user.id,
+      action: 'product.delete',
+      entityType: 'product',
+      entityId: updated.id,
+      diff: { before: beforeDelete, after: updated },
+      ipAddress: req.ip,
+    })
+
+    // Invalidate caches
+    await invalidateProduct(beforeDelete.slug)
+
     return res.json({ success: true, data: updated })
   } catch (err) {
     return next(err)
@@ -284,6 +330,14 @@ async function addVariant(req, res, next) {
       },
     })
 
+    // Invalidate caches
+    const p = await prisma.product.findUnique({ where: { id: productId }, select: { slug: true } })
+    if (p) {
+      await invalidateProduct(p.slug)
+    } else {
+      await invalidateCatalog()
+    }
+
     return res.status(201).json({ success: true, data: created })
   } catch (err) {
     return next(err)
@@ -317,6 +371,15 @@ async function updateVariant(req, res, next) {
 
     // Re-fetch for consistent response.
     const variant = await prisma.productVariant.findUnique({ where: { id: vid } })
+
+    // Invalidate caches
+    const p = await prisma.product.findUnique({ where: { id: productId }, select: { slug: true } })
+    if (p) {
+      await invalidateProduct(p.slug)
+    } else {
+      await invalidateCatalog()
+    }
+
     return res.json({ success: true, data: variant })
   } catch (err) {
     return next(err)

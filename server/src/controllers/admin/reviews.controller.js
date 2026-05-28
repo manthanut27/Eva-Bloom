@@ -1,9 +1,10 @@
 const prisma = require('../../config/db')
+const { createAuditLog } = require('../../services/audit.service')
 
 async function listPendingReviews(req, res, next) {
   try {
     const reviews = await prisma.review.findMany({
-      where: { status: 'PENDING' },
+      where: { isApproved: false },
       include: {
         product: { select: { name: true, slug: true } },
         user: { select: { fullName: true, email: true } }
@@ -14,7 +15,7 @@ async function listPendingReviews(req, res, next) {
     const data = reviews.map(r => ({
       id: r.id,
       rating: r.rating,
-      comment: r.comment,
+      comment: r.body,
       createdAt: r.createdAt,
       productName: r.product?.name || 'Unknown Product',
       customerName: r.user?.fullName || 'Anonymous'
@@ -40,9 +41,25 @@ async function updateReviewStatus(req, res, next) {
       return res.status(404).json({ success: false, error: { message: 'Review not found' } })
     }
 
-    const updated = await prisma.review.update({
-      where: { id },
-      data: { status }
+    let updated
+    if (status === 'APPROVED') {
+      updated = await prisma.review.update({
+        where: { id },
+        data: { isApproved: true }
+      })
+    } else {
+      updated = await prisma.review.delete({
+        where: { id }
+      })
+    }
+
+    await createAuditLog({
+      adminId: req.user.id,
+      action: status === 'APPROVED' ? 'review.approve' : 'review.reject',
+      entityType: 'review',
+      entityId: updated.id,
+      diff: { before: review, after: updated },
+      ipAddress: req.ip,
     })
 
     return res.json({ success: true, data: updated })

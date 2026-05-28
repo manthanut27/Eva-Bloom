@@ -130,10 +130,110 @@ async function sendLowStockEmail({ lowStockVariants }) {
   })
 }
 
+async function sendWelcomeEmail({ toEmail, fullName }) {
+  const from = process.env.EMAIL_FROM
+  if (!from) return
+  if (!toEmail) return
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827; max-width: 600px; margin: 0 auto;">
+      <h2 style="margin: 0 0 16px;">Welcome to EVA BLOOM!</h2>
+      <p style="margin: 0 0 16px;">Hi ${fullName || 'there'}, we are thrilled to welcome you to EVA BLOOM, your home for exquisite and curated fine jewelry.</p>
+      <p style="margin: 0 0 16px;">Explore our collection and find the perfect pieces that reflect your style.</p>
+      <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/shop" style="display: inline-block; padding: 12px 24px; background-color: #1b1c19; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 4px; margin-bottom: 24px;">Explore Collection</a>
+      <p style="margin: 0; font-size: 14px; color: #6b7280;">Warm regards,<br>The EVA BLOOM Team</p>
+    </div>
+  `
+
+  return resend.emails.send({
+    from,
+    to: [toEmail],
+    subject: `Welcome to EVA BLOOM`,
+    html,
+  })
+}
+
+async function sendReturnAcknowledgementEmail({ toEmail, fullName, orderNumber, reason }) {
+  const from = process.env.EMAIL_FROM
+  if (!from) return
+  if (!toEmail) return
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827; max-width: 600px; margin: 0 auto;">
+      <h2 style="margin: 0 0 16px;">Return Request Received</h2>
+      <p style="margin: 0 0 16px;">Hi ${fullName || 'Customer'},</p>
+      <p style="margin: 0 0 16px;">We have received your return request for order <strong>#${orderNumber}</strong>.</p>
+      <p style="margin: 0 0 16px;"><strong>Reason for return:</strong> ${reason}</p>
+      <p style="margin: 0 0 16px;">Our team is reviewing your request and we will notify you of the outcome shortly.</p>
+      <p style="margin: 0; font-size: 14px; color: #6b7280;">Warm regards,<br>The EVA BLOOM Team</p>
+    </div>
+  `
+
+  return resend.emails.send({
+    from,
+    to: [toEmail],
+    subject: `EVA BLOOM | Return Request Received: #${orderNumber}`,
+    html,
+  })
+}
+
+async function sendReturnOutcomeEmail({ toEmail, fullName, orderNumber, status, adminNote }) {
+  const from = process.env.EMAIL_FROM
+  if (!from) return
+  if (!toEmail) return
+
+  const isApproved = status === 'APPROVED' || status === 'REFUNDED'
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827; max-width: 600px; margin: 0 auto;">
+      <h2 style="margin: 0 0 16px;">Return Request ${isApproved ? 'Approved' : 'Rejected'}</h2>
+      <p style="margin: 0 0 16px;">Hi ${fullName || 'Customer'},</p>
+      <p style="margin: 0 0 16px;">Your return request for order <strong>#${orderNumber}</strong> has been <strong>${status.toLowerCase()}</strong>.</p>
+      ${adminNote ? `<p style="margin: 0 0 16px;"><strong>Note from reviewer:</strong> ${adminNote}</p>` : ''}
+      <p style="margin: 0 0 16px;">${isApproved ? 'If you paid via Razorpay, your refund is being processed to your original payment method.' : 'If you have any questions, please contact our support team.'}</p>
+      <p style="margin: 0; font-size: 14px; color: #6b7280;">Warm regards,<br>The EVA BLOOM Team</p>
+    </div>
+  `
+
+  return resend.emails.send({
+    from,
+    to: [toEmail],
+    subject: `EVA BLOOM | Return Request ${status}: #${orderNumber}`,
+    html,
+  })
+}
+
+async function sendRefundConfirmationEmail({ toEmail, fullName, orderNumber, refundAmount, refundId }) {
+  const from = process.env.EMAIL_FROM
+  if (!from) return
+  if (!toEmail) return
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827; max-width: 600px; margin: 0 auto;">
+      <h2 style="margin: 0 0 16px;">Refund Processed Successfully</h2>
+      <p style="margin: 0 0 16px;">Hi ${fullName || 'Customer'},</p>
+      <p style="margin: 0 0 16px;">We have processed a refund of <strong>₹${Number(refundAmount).toLocaleString('en-IN')}</strong> for order <strong>#${orderNumber}</strong>.</p>
+      <p style="margin: 0 0 16px;"><strong>Refund ID:</strong> ${refundId}</p>
+      <p style="margin: 0 0 16px;">The funds should appear in your original payment method account within 5–7 working days.</p>
+      <p style="margin: 0; font-size: 14px; color: #6b7280;">Warm regards,<br>The EVA BLOOM Team</p>
+    </div>
+  `
+
+  return resend.emails.send({
+    from,
+    to: [toEmail],
+    subject: `EVA BLOOM | Refund Confirmation: #${orderNumber}`,
+    html,
+  })
+}
+
 module.exports = { 
   sendOrderConfirmedEmail, 
   sendOrderDispatchedEmail,
   sendPasswordResetEmail,
   sendAbandonedCartEmail,
-  sendLowStockEmail
+  sendLowStockEmail,
+  sendWelcomeEmail,
+  sendReturnAcknowledgementEmail,
+  sendReturnOutcomeEmail,
+  sendRefundConfirmationEmail
 }

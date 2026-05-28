@@ -8,7 +8,7 @@ async function createReturn(req, res, next) {
 
     const order = await prisma.order.findFirst({
       where: { id: orderId, userId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, orderNumber: true },
     })
 
     if (!order) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND' } })
@@ -34,6 +34,14 @@ async function createReturn(req, res, next) {
         status: 'REQUESTED',
       },
     })
+
+    const { sendReturnAcknowledgementEmail } = require('../services/email.service')
+    sendReturnAcknowledgementEmail({
+      toEmail: req.user.email,
+      fullName: req.user.fullName,
+      orderNumber: order.orderNumber,
+      reason: created.reason,
+    }).catch((err) => console.error('Failed to send return ack email:', err.message))
 
     return res.status(201).json({ success: true, data: { id: created.id, status: created.status } })
   } catch (err) {

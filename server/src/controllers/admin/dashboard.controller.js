@@ -33,7 +33,7 @@ async function getDashboardMetrics(req, res, next) {
       // Pending orders
       prisma.order.count({ where: { status: 'PENDING' } }),
       // Pending returns
-      prisma.returnRequest.count({ where: { status: 'PENDING' } }),
+      prisma.return.count({ where: { status: 'REQUESTED' } }),
       // Low stock variants (Active variants where stockQty <= lowStockThreshold)
       prisma.productVariant.findMany({
         where: { isActive: true, stockQty: { lte: 5 } }, // using 5 as universal threshold to be safe
@@ -43,7 +43,7 @@ async function getDashboardMetrics(req, res, next) {
       }),
       // Recent pending reviews
       prisma.review.findMany({
-        where: { status: 'PENDING' },
+        where: { isApproved: false },
         include: { user: { select: { fullName: true } }, product: { select: { name: true } } },
         take: 5,
         orderBy: { createdAt: 'desc' },
@@ -109,7 +109,7 @@ async function getDashboardMetrics(req, res, next) {
       recentReviews: recentReviews.map(r => ({
         id: r.id,
         rating: r.rating,
-        comment: r.comment,
+        comment: r.body,
         customerName: r.user?.fullName || 'Guest',
         productName: r.product?.name
       }))
