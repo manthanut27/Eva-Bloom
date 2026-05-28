@@ -50,18 +50,6 @@ function serializeProductSnapshot({ product, variant, primaryImageUrl }) {
 }
 
 async function generateOrderNumber({ tx, year }) {
-  // Preferred path: if your DB has a postgres sequence.
-  try {
-    const rows = await tx.$queryRaw`SELECT nextval('order_number_seq')::bigint AS seq`
-    const seq = Number(rows?.[0]?.seq)
-    if (Number.isFinite(seq) && seq > 0) {
-      const padded = String(seq).padStart(5, '0')
-      return `JWL-${year}-${padded}`
-    }
-  } catch {
-    // ignore and fallback
-  }
-
   // Fallback: derive next sequence from the latest orderNumber for the year.
   const prefix = `JWL-${year}-`
   const last = await tx.order.findFirst({
