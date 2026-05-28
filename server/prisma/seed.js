@@ -74,26 +74,6 @@ async function main() {
 
   // RINGS
   await createProduct({
-    slug: 'aurelia-diamond-ring',
-    name: 'Aurelia Diamond Ring',
-    description: 'A masterclass in restraint. The Aurelia features a continuous sweep of pavé diamonds, culminating in a brilliant-cut center stone. Crafted to be worn standalone or stacked.',
-    categoryId: rings.id,
-    material: 'Gold',
-    purity: '18KT',
-    basePrice: 85000,
-    isFeatured: true,
-    imageUrl: 'https://www.ornatejewels.com/cdn/shop/files/RJR05041RG_3.jpg?v=1772773296&width=900',
-    variants: [
-      { sku: 'AUR-YG-6', metalColor: '18KT Yellow Gold', size: '6', price: 85000, stockQty: 5, isActive: true },
-      { sku: 'AUR-YG-7', metalColor: '18KT Yellow Gold', size: '7', price: 85000, stockQty: 8, isActive: true },
-      { sku: 'AUR-YG-8', metalColor: '18KT Yellow Gold', size: '8', price: 85000, stockQty: 3, isActive: true },
-      { sku: 'AUR-WG-6', metalColor: '18KT White Gold', size: '6', price: 88000, stockQty: 4, isActive: true },
-      { sku: 'AUR-WG-7', metalColor: '18KT White Gold', size: '7', price: 88000, stockQty: 6, isActive: true },
-      { sku: 'AUR-RG-7', metalColor: '18KT Rose Gold', size: '7', price: 87000, stockQty: 5, isActive: true },
-    ],
-  })
-
-  await createProduct({
     slug: 'celestia-solitaire-ring',
     name: 'Celestia Solitaire Ring',
     description: 'A timeless solitaire with a round brilliant diamond set in a four-prong cathedral mount. The quintessential engagement ring.',
@@ -193,22 +173,6 @@ async function main() {
   })
 
   // BRACELETS
-  await createProduct({
-    slug: 'aurora-tennis-bracelet',
-    name: 'Aurora Tennis Bracelet',
-    description: 'Forty round brilliant diamonds channel-set in a continuous line on an 18kt gold bracelet. The crown jewel of any collection.',
-    categoryId: bracelets.id,
-    material: 'Gold',
-    purity: '18KT',
-    basePrice: 185000,
-    isFeatured: true,
-    imageUrl: 'https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcRM5QUd-ArX-cTq6G9FmqC80P4pSqQeeRsyim0cIHCULath4medjowuwlYMC7kAdvL1TWu0pJMxC4HBwgwA8OS-NF-TQEz7eFkPodk1g2l1bTlX7PFHCTcTTQ',
-    variants: [
-      { sku: 'AUR-TEN-YG', metalColor: '18KT Yellow Gold', price: 185000, comparePrice: 200000, stockQty: 3, isActive: true },
-      { sku: 'AUR-TEN-WG', metalColor: '18KT White Gold', price: 192000, comparePrice: 210000, stockQty: 4, isActive: true },
-    ],
-  })
-
   await createProduct({
     slug: 'blossom-charm-bracelet',
     name: 'Blossom Charm Bracelet',
