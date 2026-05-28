@@ -82,7 +82,7 @@ async function main() {
     purity: '18KT',
     basePrice: 85000,
     isFeatured: true,
-    imageUrl: 'https://images.unsplash.com/photo-1599643478514-4a4e06263f17?auto=format&fit=crop&w=800&q=80',
+    imageUrl: 'https://www.ornatejewels.com/cdn/shop/files/RJR05041RG_3.jpg?v=1772773296&width=900',
     variants: [
       { sku: 'AUR-YG-6', metalColor: '18KT Yellow Gold', size: '6', price: 85000, stockQty: 5, isActive: true },
       { sku: 'AUR-YG-7', metalColor: '18KT Yellow Gold', size: '7', price: 85000, stockQty: 8, isActive: true },
@@ -202,7 +202,7 @@ async function main() {
     purity: '18KT',
     basePrice: 185000,
     isFeatured: true,
-    imageUrl: 'https://images.unsplash.com/photo-1573408301185-9519f94bf8e3?auto=format&fit=crop&w=800&q=80',
+    imageUrl: 'https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcRM5QUd-ArX-cTq6G9FmqC80P4pSqQeeRsyim0cIHCULath4medjowuwlYMC7kAdvL1TWu0pJMxC4HBwgwA8OS-NF-TQEz7eFkPodk1g2l1bTlX7PFHCTcTTQ',
     variants: [
       { sku: 'AUR-TEN-YG', metalColor: '18KT Yellow Gold', price: 185000, comparePrice: 200000, stockQty: 3, isActive: true },
       { sku: 'AUR-TEN-WG', metalColor: '18KT White Gold', price: 192000, comparePrice: 210000, stockQty: 4, isActive: true },
