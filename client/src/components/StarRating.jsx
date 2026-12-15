@@ -1,19 +1,32 @@
 import React from 'react';
+import { Star } from 'lucide-react';
 
-const StarRating = ({ rating, count }) => {
-  const roundedRating = Math.round(rating);
-  
+const StarRating = ({ rating = 0, count }) => {
+  const clamped = Math.max(0, Math.min(5, Number(rating) || 0));
+  const roundedRating = Math.round(clamped);
+
   return (
-    <div className="flex items-center font-sans">
-      <div className="flex text-eva-primary text-sm tracking-widest mr-2">
-        {'★'.repeat(roundedRating)}
-        <span className="text-eva-outline-variant">
-           {'☆'.repeat(5 - roundedRating)}
-        </span>
+    <div className="inline-flex items-center gap-2 font-sans">
+      <div
+        className="flex items-center gap-0.5 text-eva-primary"
+        role="img"
+        aria-label={`${clamped.toFixed(1)} out of 5 stars`}
+      >
+        {[1, 2, 3, 4, 5].map((star) => {
+          const filled = star <= roundedRating;
+          return (
+            <Star
+              key={star}
+              className={`w-4 h-4 ${filled ? 'text-eva-primary' : 'text-eva-outline-variant'}`}
+              strokeWidth={1.6}
+              fill={filled ? 'currentColor' : 'none'}
+            />
+          );
+        })}
       </div>
       {count !== undefined && (
-        <span className="text-eva-on-surface-variant text-xs">
-          ({count} reviews)
+        <span className="eva-tabular text-eva-on-surface-variant text-xs">
+          ({count} {count === 1 ? 'review' : 'reviews'})
         </span>
       )}
     </div>

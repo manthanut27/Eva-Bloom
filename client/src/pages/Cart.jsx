@@ -1,42 +1,50 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trash2, Plus, Minus, ShoppingBag } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useCart } from '../context/CartContext';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const Cart = () => {
   const { cartItems, removeFromCart, updateQuantity, isCartLoading } = useCart();
+  const [promoCode, setPromoCode] = useState('');
 
-  // Format price number back to Indian locale string
-  const fmt = (n) =>
-    '₹' + n.toLocaleString('en-IN');
+  const fmt = (n) => '₹' + Number(n).toLocaleString('en-IN');
 
   const subtotal = cartItems.reduce(
     (sum, i) => sum + (i.priceNumber || 0) * i.quantity,
     0
   );
 
+  const handleApplyPromo = (e) => {
+    e.preventDefault();
+    if (!promoCode.trim()) {
+      toast.error('Enter a promo code first');
+      return;
+    }
+    toast.success('Promo codes are applied at checkout');
+  };
+
   if (isCartLoading) {
     return (
-      <div className="bg-eva-surface min-h-screen py-16">
-        <div className="max-w-6xl mx-auto px-6">
-          <h1 className="text-4xl font-serif text-eva-on-surface mb-10 border-b border-eva-outline/20 pb-4">
-            Your Shopping Bag
-          </h1>
-          <div className="flex flex-col lg:flex-row gap-12">
-            <div className="w-full lg:w-2/3 space-y-6">
+      <div className="bg-eva-surface min-h-screen pt-24 sm:pt-28 pb-16">
+        <div className="eva-container max-w-6xl">
+          <Skeleton className="h-9 w-56 mb-8" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+            <div className="lg:col-span-8 space-y-4">
               {[...Array(3)].map((_, i) => (
-                <div key={i} className="flex gap-6 py-6 border-b border-eva-outline/10">
-                  <Skeleton className="w-32 h-40" />
-                  <div className="space-y-4">
-                    <Skeleton className="h-4 w-48" />
-                    <Skeleton className="h-4 w-24" />
+                <div key={i} className="eva-card p-4 sm:p-6 flex gap-4 sm:gap-6">
+                  <Skeleton className="w-24 h-28 sm:w-28 sm:h-36 rounded-lg flex-shrink-0" />
+                  <div className="flex-grow space-y-3">
+                    <Skeleton className="h-5 w-48" />
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-9 w-28 mt-4" />
                   </div>
                 </div>
               ))}
             </div>
-            <div className="w-full lg:w-1/3">
-              <Skeleton className="h-48 w-full rounded-lg" />
+            <div className="lg:col-span-4">
+              <Skeleton className="h-64 w-full rounded-xl" />
             </div>
           </div>
         </div>
@@ -46,76 +54,105 @@ const Cart = () => {
 
   if (cartItems.length === 0) {
     return (
-      <div className="bg-eva-surface min-h-screen py-24 flex flex-col items-center justify-center gap-6">
-        <ShoppingBag className="w-16 h-16 text-eva-on-surface-variant opacity-30" strokeWidth={1} />
-        <h1 className="text-3xl font-serif text-eva-on-surface">Your Shopping Bag is Empty</h1>
-        <p className="text-eva-on-surface-variant text-sm">
-          Explore our collections and add something beautiful.
+      <div className="bg-eva-surface min-h-[75vh] pt-28 pb-20 px-4 flex flex-col items-center justify-center text-center">
+        <div className="w-14 h-14 rounded-full bg-eva-surface-low border border-eva-outline-variant/60 flex items-center justify-center mb-5">
+          <ShoppingBag className="w-6 h-6 text-eva-on-surface-variant" strokeWidth={1.5} />
+        </div>
+        <h1 className="eva-h1 mb-2">Your bag is empty</h1>
+        <p className="text-eva-on-surface-variant text-sm sm:text-base max-w-sm mb-7">
+          Add a ring, chain, or pair of earrings to get started.
         </p>
-        <Link to="/shop" className="btn-primary mt-2">
-          Browse Collections
+        <Link to="/shop" className="eva-btn-primary px-7 py-3">
+          Browse the shop
+          <ArrowRight className="w-4 h-4" />
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="bg-eva-surface min-h-screen py-16">
-      <div className="max-w-6xl mx-auto px-6">
+    <div className="bg-eva-surface min-h-screen pt-24 sm:pt-28 pb-16">
+      <div className="eva-container max-w-6xl">
+        <div className="flex flex-wrap items-baseline justify-between gap-4 pb-5 mb-8 border-b border-eva-outline-variant/60">
+          <div>
+            <p className="eva-eyebrow mb-1">Review Order</p>
+            <h1 className="eva-h1">Your bag</h1>
+          </div>
+          <Link
+            to="/shop"
+            className="text-xs font-semibold uppercase tracking-[0.14em] text-eva-primary hover:text-eva-primary-hover transition-colors"
+          >
+            Continue shopping
+          </Link>
+        </div>
 
-        <h1 className="text-4xl font-serif text-eva-on-surface mb-10 border-b border-eva-outline/20 pb-4">
-          Your Shopping Bag
-        </h1>
-
-        <div className="flex flex-col lg:flex-row gap-12">
-
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Cart Items List */}
-          <div className="w-full lg:w-2/3">
+          <div className="lg:col-span-7 xl:col-span-8 space-y-4">
             {cartItems.map((item) => (
-              <div key={`${item.id}_${item.variant}`} className="flex gap-6 py-6 border-b border-eva-outline/10 group">
+              <div
+                key={`${item.id}_${item.variant}`}
+                className="eva-card p-4 sm:p-5 flex gap-4 sm:gap-6 group"
+              >
                 {/* Image */}
-                <div className="w-32 h-40 bg-eva-surface-lowest ghost-border rounded overflow-hidden flex-shrink-0 relative">
+                <div className="w-24 h-28 sm:w-28 sm:h-36 bg-eva-surface-low rounded-lg overflow-hidden flex-shrink-0 border border-eva-outline-variant/40">
                   <img
                     src={item.image}
                     alt={item.name}
-                    className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
 
                 {/* Details */}
-                <div className="flex-grow flex flex-col justify-between">
-                  <div>
-                    <h3 className="font-serif text-lg text-eva-on-surface">{item.name}</h3>
-                    <p className="text-sm text-eva-on-surface-variant mb-2">{item.variant}</p>
-                    <p className="font-medium text-eva-on-surface-variant font-sans">
-                      {fmt(item.priceNumber || 0)}
+                <div className="flex-grow min-w-0 flex flex-col justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-4">
+                    <div className="min-w-0">
+                      <h2 className="font-serif text-lg sm:text-xl font-medium text-eva-on-surface truncate">
+                        {item.name}
+                      </h2>
+                      {item.variant && (
+                        <p className="text-xs sm:text-sm text-eva-on-surface-variant mt-0.5">
+                          {item.variant}
+                        </p>
+                      )}
+                    </div>
+                    <p className="font-medium text-eva-on-surface eva-tabular text-sm sm:text-base flex-shrink-0">
+                      {fmt((item.priceNumber || 0) * item.quantity)}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     {/* Quantity Controls */}
-                    <div className="flex items-center border border-eva-outline/30 rounded w-28 h-10">
+                    <div className="inline-flex items-center border border-eva-outline-variant rounded-lg bg-eva-surface-lowest h-9">
                       <button
+                        type="button"
                         onClick={() => updateQuantity(item.id, item.variant, -1)}
-                        className="flex-1 flex justify-center items-center text-eva-on-surface-variant hover:text-eva-primary transition-colors"
+                        aria-label={`Decrease quantity of ${item.name}`}
+                        className="w-9 h-full flex justify-center items-center text-eva-on-surface-variant hover:text-eva-primary transition-colors"
                       >
-                        <Minus className="w-4 h-4" />
+                        <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="flex-1 text-center text-sm font-medium">{item.quantity}</span>
+                      <span className="w-8 text-center text-sm font-medium eva-tabular">
+                        {item.quantity}
+                      </span>
                       <button
+                        type="button"
                         onClick={() => updateQuantity(item.id, item.variant, 1)}
-                        className="flex-1 flex justify-center items-center text-eva-on-surface-variant hover:text-eva-primary transition-colors"
+                        aria-label={`Increase quantity of ${item.name}`}
+                        className="w-9 h-full flex justify-center items-center text-eva-on-surface-variant hover:text-eva-primary transition-colors"
                       >
-                        <Plus className="w-4 h-4" />
+                        <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
                     {/* Remove */}
                     <button
+                      type="button"
                       onClick={() => removeFromCart(item.id, item.variant)}
-                      className="text-eva-on-surface-variant hover:text-eva-error transition-colors flex items-center gap-2 text-sm uppercase tracking-wider"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-eva-on-surface-variant hover:text-eva-error transition-colors py-1"
                     >
-                      <Trash2 className="w-4 h-4" /> Remove
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remove</span>
                     </button>
                   </div>
                 </div>
@@ -124,63 +161,71 @@ const Cart = () => {
           </div>
 
           {/* Order Summary */}
-          <div className="w-full lg:w-1/3">
-            <div className="bg-eva-surface-low p-8 rounded ghost-border shadow-soft-lift sticky top-32">
-              <h2 className="font-serif text-2xl text-eva-on-surface mb-6">Order Summary</h2>
+          <aside className="lg:col-span-5 xl:col-span-4">
+            <div className="eva-card bg-eva-surface-low p-6 sm:p-7 lg:sticky lg:top-28">
+              <h2 className="eva-h3 mb-5">Order summary</h2>
 
-              <div className="space-y-4 mb-8 text-sm text-eva-on-surface-variant border-b border-eva-outline/20 pb-6">
+              <div className="space-y-3 mb-5 text-sm text-eva-on-surface-variant border-b border-eva-outline-variant/60 pb-5">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span>{fmt(subtotal)}</span>
+                  <span className="text-eva-on-surface font-medium eva-tabular">{fmt(subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Shipping</span>
-                  <span>Complimentary</span>
+                  <span>Insured shipping</span>
+                  <span className="text-eva-sage font-medium">Free</span>
                 </div>
-                <div className="flex justify-between text-eva-on-surface">
-                  <span>Estimated Tax</span>
+                <div className="flex justify-between">
+                  <span>Estimated tax</span>
                   <span>Calculated at checkout</span>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center mb-8 text-lg font-medium text-eva-on-surface">
-                <span>Total</span>
-                <span>{fmt(subtotal)}</span>
+              <div className="flex justify-between items-baseline mb-6">
+                <span className="text-base font-medium text-eva-on-surface">Total</span>
+                <span className="text-xl font-semibold text-eva-on-surface eva-tabular">{fmt(subtotal)}</span>
               </div>
 
-              <div className="mb-6">
-                <p className="text-xs text-eva-on-surface-variant mb-2 uppercase tracking-widest">
-                  Apply Gift Card or Promo Code
-                </p>
+              <form onSubmit={handleApplyPromo} className="mb-6">
+                <label htmlFor="cart-promo" className="eva-label">
+                  Gift card or promo code
+                </label>
                 <div className="flex gap-2">
                   <input
+                    id="cart-promo"
                     type="text"
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value)}
                     placeholder="Enter code"
-                    className="flex-grow bg-transparent border-b border-eva-outline focus:border-eva-primary py-2 text-eva-on-surface outline-none text-sm placeholder:text-eva-outline/50"
+                    className="eva-input py-2"
                   />
-                  <button className="text-sm font-medium uppercase text-eva-primary tracking-widest hover:text-eva-on-surface transition-colors">
+                  <button type="submit" className="eva-btn-secondary px-4 py-2 flex-shrink-0">
                     Apply
                   </button>
                 </div>
-              </div>
+              </form>
 
               <Link
                 to="/checkout"
-                className="btn-primary block w-full text-center uppercase tracking-[0.2em] font-semibold"
+                className="eva-btn-primary w-full py-3.5 uppercase tracking-[0.14em] text-xs font-semibold"
               >
-                Proceed to Checkout
+                Proceed to checkout
+                <ArrowRight className="w-4 h-4" />
               </Link>
 
-              <p className="text-xs text-eva-on-surface-variant mt-6 text-center leading-relaxed">
-                By proceeding to checkout, you agree to our{' '}
-                <Link to="/" className="underline hover:text-eva-primary">Terms of Service</Link>
-                {' '}and{' '}
-                <Link to="/" className="underline hover:text-eva-primary">Privacy Policy</Link>.
+              <p className="text-xs text-eva-on-surface-variant mt-5 text-center leading-relaxed">
+                By checking out, you agree to our{' '}
+                <Link to="/" className="underline hover:text-eva-primary">
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link to="/" className="underline hover:text-eva-primary">
+                  Privacy Policy
+                </Link>
+                .
               </p>
             </div>
-          </div>
+          </aside>
         </div>
-
       </div>
     </div>
   );

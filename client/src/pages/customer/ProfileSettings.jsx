@@ -1,15 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
-  User, Mail, Phone, ShieldCheck, ShieldAlert, Calendar,
-  Package, Heart, MapPin, RotateCcw, Lock, LogOut, Trash2,
-  CheckCircle2, Eye, EyeOff, AlertTriangle,
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  Heart,
+  Loader2,
+  Lock,
+  LogOut,
+  MapPin,
+  Package,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  User,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import api from '../../lib/api';
-import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
-import { Skeleton } from '@/components/ui/skeleton';
 
 /* ─── helpers ──────────────────────────────────────────────────── */
 const fmt = (date) =>
@@ -18,58 +29,39 @@ const fmt = (date) =>
 const ROLE_LABEL = { CUSTOMER: 'Customer', STAFF: 'Staff', ADMIN: 'Admin' };
 
 /* ─── sub-components ────────────────────────────────────────────── */
-function SectionCard({ title, icon: Icon, children }) {
+function SectionCard({ title, icon, children, danger = false }) {
   return (
-    <div className="bg-eva-surface-container-lowest outline outline-1 outline-eva-outline-variant/15 shadow-[0_4px_24px_rgba(27,28,25,0.05)] p-8 rounded-sm">
-      <div className="flex items-center gap-3 mb-6 pb-4 border-b border-eva-outline-variant/20">
-        <Icon className="w-5 h-5 text-eva-primary" strokeWidth={1.5} />
-        <h2 className="text-xl font-serif text-eva-on-surface">{title}</h2>
+    <section
+      className={`eva-card p-6 sm:p-8 ${
+        danger ? 'border-eva-error/30' : ''
+      }`}
+    >
+      <div className="flex items-center gap-2.5 mb-6 pb-4 border-b border-eva-outline-variant/50">
+        {React.createElement(icon, {
+          className: `w-4 h-4 ${danger ? 'text-eva-error' : 'text-eva-primary'}`,
+          strokeWidth: 1.75,
+        })}
+        <h2 className="eva-h3">{title}</h2>
       </div>
       {children}
-    </div>
+    </section>
   );
 }
 
-function FloatingInput({ id, label, type = 'text', value, onChange, disabled, required, rightEl }) {
-  return (
-    <div className="relative">
-      <input
-        id={id}
-        name={id}
-        type={type}
-        required={required}
-        disabled={disabled}
-        value={value}
-        onChange={onChange}
-        placeholder={label}
-        className={`w-full bg-transparent border-0 border-b py-2 pr-10 text-eva-on-surface placeholder:text-transparent focus:ring-0 peer transition-colors outline-none
-          ${disabled ? 'border-eva-outline/30 text-eva-on-surface-variant cursor-not-allowed' : 'border-eva-outline focus:border-eva-primary'}`}
-      />
-      <label
-        htmlFor={id}
-        className="absolute left-0 top-2 text-eva-on-surface-variant/60 text-sm transition-all
-          peer-focus:-top-4 peer-focus:text-xs peer-focus:text-eva-primary
-          peer-[&:not(:placeholder-shown)]:-top-4 peer-[&:not(:placeholder-shown)]:text-xs
-          tracking-wide pointer-events-none"
-      >
-        {label}
-      </label>
-      {rightEl && <div className="absolute right-0 top-2">{rightEl}</div>}
-    </div>
-  );
-}
-
-function StatCard({ icon: Icon, label, count, to }) {
+function StatCard({ icon, label, count, to }) {
   return (
     <Link
       to={to}
-      className="flex flex-col items-center gap-2 p-5 bg-eva-surface-container-low 
-        outline outline-1 outline-eva-outline-variant/10 hover:outline-eva-primary/30 
-        hover:shadow-md transition-all group"
+      className="eva-card-interactive flex flex-col items-center gap-1.5 p-4 sm:p-5 text-center group"
     >
-      <Icon className="w-5 h-5 text-eva-primary group-hover:scale-110 transition-transform" strokeWidth={1.5} />
-      <span className="text-2xl font-serif text-eva-on-surface">{count ?? '—'}</span>
-      <span className="text-xs font-sans uppercase tracking-widest text-eva-on-surface-variant">{label}</span>
+      {React.createElement(icon, {
+        className: 'w-5 h-5 text-eva-primary group-hover:scale-110 transition-transform',
+        strokeWidth: 1.5,
+      })}
+      <span className="text-2xl font-serif text-eva-on-surface eva-tabular">{count ?? '—'}</span>
+      <span className="text-xs font-medium uppercase tracking-wider text-eva-on-surface-variant">
+        {label}
+      </span>
     </Link>
   );
 }
@@ -77,26 +69,25 @@ function StatCard({ icon: Icon, label, count, to }) {
 /* ─── main component ─────────────────────────────────────────────── */
 const ProfileSettings = () => {
   const { logout, checkSession } = useAuth();
-  const navigate = useNavigate();
 
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Personal info form
-  const [personalForm, setPersonalForm] = useState({ fullName: '', phone: '', wantsMarketingEmails: true });
+  const [personalForm, setPersonalForm] = useState({
+    fullName: '',
+    phone: '',
+    wantsMarketingEmails: true,
+  });
   const [isSavingPersonal, setIsSavingPersonal] = useState(false);
 
-  // Password change form
   const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' });
   const [showPw, setShowPw] = useState({ current: false, next: false, confirm: false });
   const [isSavingPw, setIsSavingPw] = useState(false);
 
-  // Delete account modal
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Avatar Upload
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   useEffect(() => {
@@ -105,7 +96,11 @@ const ProfileSettings = () => {
         const { data } = await api.get('/users/me');
         const u = data.data.user;
         setUser(u);
-        setPersonalForm({ fullName: u.fullName || '', phone: u.phone || '', wantsMarketingEmails: u.wantsMarketingEmails ?? true });
+        setPersonalForm({
+          fullName: u.fullName || '',
+          phone: u.phone || '',
+          wantsMarketingEmails: u.wantsMarketingEmails ?? true,
+        });
       } catch {
         toast.error('Failed to load profile');
       } finally {
@@ -115,7 +110,18 @@ const ProfileSettings = () => {
     fetchProfile();
   }, []);
 
-  /* save personal info */
+  useEffect(() => {
+    if (!showDeleteModal) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setShowDeleteModal(false);
+        setDeleteConfirm('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showDeleteModal]);
+
   const handleSavePersonal = async (e) => {
     e.preventDefault();
     setIsSavingPersonal(true);
@@ -126,49 +132,54 @@ const ProfileSettings = () => {
         wantsMarketingEmails: personalForm.wantsMarketingEmails,
       });
       setUser((prev) => ({ ...prev, ...data.data.user }));
-      toast.success('Profile updated!');
+      toast.success('Profile updated');
     } catch (err) {
-      toast.error(err.response?.data?.error?.message || 'Failed to save');
+      toast.error(err.response?.data?.error?.message || 'Could not save changes');
     } finally {
       setIsSavingPersonal(false);
     }
   };
 
-  /* change password via custom backend */
   const handleChangePassword = async (e) => {
     e.preventDefault();
-    if (pwForm.next.length < 8) { toast.error('Password must be at least 8 characters'); return; }
-    if (pwForm.next !== pwForm.confirm) { toast.error('Passwords do not match'); return; }
+    if (pwForm.next.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+    if (pwForm.next !== pwForm.confirm) {
+      toast.error('Passwords do not match');
+      return;
+    }
     setIsSavingPw(true);
     try {
-      await api.patch('/auth/password', { 
+      await api.patch('/auth/password', {
         currentPassword: pwForm.current,
-        newPassword: pwForm.next 
+        newPassword: pwForm.next,
       });
-      toast.success('Password updated successfully');
+      toast.success('Password updated');
       setPwForm({ current: '', next: '', confirm: '' });
     } catch (err) {
-      toast.error(err.response?.data?.error?.message || 'Failed to update password');
+      toast.error(err.response?.data?.error?.message || 'Could not update password');
     } finally {
       setIsSavingPw(false);
     }
   };
 
-  /* delete account */
   const handleDeleteAccount = async () => {
-    if (deleteConfirm !== 'DELETE') { toast.error('Type DELETE to confirm'); return; }
+    if (deleteConfirm !== 'DELETE') {
+      toast.error('Type DELETE to confirm');
+      return;
+    }
     setIsDeleting(true);
     try {
       await api.delete('/users/me');
       await logout();
     } catch (err) {
-      // Even if backend fails, log out client-side
       toast.error(err.response?.data?.error?.message || 'Could not delete account');
       setIsDeleting(false);
     }
   };
 
-  /* upload avatar */
   const handleAvatarChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -180,56 +191,44 @@ const ProfileSettings = () => {
 
     setIsUploadingAvatar(true);
     try {
-      // 1. Upload to storage
       const formData = new FormData();
       formData.append('file', file);
       const uploadRes = await api.post('/upload/image', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      
-      const avatarUrl = uploadRes.data.data.url;
 
-      // 2. Save URL to profile
+      const avatarUrl = uploadRes.data.data.url;
       const patchRes = await api.patch('/users/me', { avatarUrl });
       setUser((prev) => ({ ...prev, avatarUrl: patchRes.data.data.user.avatarUrl }));
       await checkSession();
-      toast.success('Avatar updated successfully');
+      toast.success('Photo updated');
     } catch (err) {
-      toast.error(err.response?.data?.error?.message || 'Failed to upload avatar');
+      toast.error(err.response?.data?.error?.message || 'Could not upload photo');
     } finally {
       setIsUploadingAvatar(false);
-      e.target.value = null; // reset input
+      e.target.value = null;
     }
   };
 
-  /* loading skeleton */
   if (isLoading) {
     return (
       <div className="min-h-screen pt-24 pb-24 px-4 sm:px-6 bg-eva-surface">
-        <div className="max-w-2xl mx-auto space-y-8">
-          
-          <div className="flex items-center gap-6">
-            <Skeleton className="h-20 w-20 rounded-full" />
+        <div className="max-w-2xl mx-auto space-y-6">
+          <div className="flex items-center gap-5">
+            <div className="eva-skeleton h-16 w-16 rounded-full" />
             <div className="space-y-2">
-              <Skeleton className="h-5 w-40" />
-              <Skeleton className="h-4 w-32" />
+              <div className="eva-skeleton h-6 w-44" />
+              <div className="eva-skeleton h-4 w-32" />
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[...Array(4)].map((_, i) => (
-              <Skeleton key={i} className="h-20 w-full rounded-lg" />
+              <div key={i} className="eva-skeleton h-24 w-full rounded-xl" />
             ))}
           </div>
 
-          <div className="bg-eva-surface-container-lowest outline outline-1 outline-eva-outline-variant/15 shadow-[0_4px_24px_rgba(27,28,25,0.05)] p-8 rounded-sm">
-            <div className="space-y-8">
-              {[...Array(3)].map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          </div>
-          
+          <div className="eva-skeleton h-72 w-full rounded-xl" />
         </div>
       </div>
     );
@@ -237,233 +236,300 @@ const ProfileSettings = () => {
 
   const isGoogleUser = !!user?.supabaseUid && !user?.passwordHash;
   const initials = (user?.fullName || user?.email || 'U')
-    .split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
 
   return (
     <div className="min-h-screen pt-24 pb-24 px-4 sm:px-6 bg-eva-surface">
-      <div className="max-w-2xl mx-auto space-y-8">
-
-        {/* ── Header / Avatar ───────────────────────────────────── */}
-        <div className="flex items-center gap-6">
-          <label className="relative block group cursor-pointer w-16 h-16 rounded-full overflow-hidden rng-2 ring-eva-primary/20">
+      <div className="max-w-2xl mx-auto space-y-6">
+        {/* Header / Avatar */}
+        <div className="eva-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-5">
+          <label
+            className="relative group cursor-pointer w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden ring-2 ring-eva-outline-variant/60 shrink-0"
+            title="Change profile photo"
+          >
             {user?.avatarUrl ? (
               <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full bg-eva-primary-fixed flex items-center justify-center">
-                <span className="text-lg font-serif text-eva-on-primary-fixed font-semibold">{initials}</span>
+                <span className="text-xl font-serif text-eva-primary font-semibold">{initials}</span>
               </div>
             )}
-            
-            {/* Hover overlay with plus icon */}
-            <div className={`absolute inset-0 bg-black/40 flex items-center justify-center text-white transition-opacity ${isUploadingAvatar ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+
+            <div
+              className={`absolute inset-0 bg-black/45 flex items-center justify-center text-white transition-opacity ${
+                isUploadingAvatar ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+              }`}
+            >
               {isUploadingAvatar ? (
-                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
-                <span className="text-2xl mb-1">+</span>
+                <Camera className="w-5 h-5" />
               )}
             </div>
-            <input 
-              type="file" 
-              accept="image/png, image/jpeg, image/webp" 
-              className="hidden" 
+            <input
+              type="file"
+              accept="image/png, image/jpeg, image/webp"
+              className="sr-only"
+              aria-label="Upload profile photo"
               onChange={handleAvatarChange}
               disabled={isUploadingAvatar}
             />
           </label>
-          <div>
-            <h1 className="text-3xl font-serif text-eva-on-surface">{user?.fullName || 'My Account'}</h1>
-            <p className="text-eva-on-surface-variant font-sans text-sm mt-0.5">{user?.email}</p>
-            <p className="text-eva-on-surface-variant/60 font-sans text-xs mt-0.5">
-              Member since {fmt(user?.createdAt)}
-            </p>
+
+          <div className="min-w-0">
+            <p className="eva-eyebrow mb-1">Account</p>
+            <h1 className="eva-h1 truncate">{user?.fullName || 'My account'}</h1>
+            <p className="text-sm text-eva-on-surface-variant truncate mt-0.5">{user?.email}</p>
+            {user?.createdAt && (
+              <p className="text-xs text-eva-on-surface-variant/80 mt-1">
+                Member since {fmt(user.createdAt)}
+              </p>
+            )}
           </div>
         </div>
 
-        {/* ── Section 4 — Quick Stats ───────────────────────────── */}
+        {/* Quick Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <StatCard icon={Package}    label="Orders"    count={user?.stats?.orderCount}    to="/account/orders" />
-          <StatCard icon={Heart}      label="Wishlist"  count={user?.stats?.wishlistCount}  to="/account/wishlist" />
-          <StatCard icon={RotateCcw}  label="Returns"   count={user?.stats?.returnCount}    to="/account/returns" />
-          <StatCard icon={MapPin}     label="Addresses" count={user?.stats?.addressCount}   to="/account/addresses" />
+          <StatCard icon={Package} label="Orders" count={user?.stats?.orderCount} to="/account/orders" />
+          <StatCard icon={Heart} label="Wishlist" count={user?.stats?.wishlistCount} to="/account/wishlist" />
+          <StatCard icon={RotateCcw} label="Returns" count={user?.stats?.returnCount} to="/account/returns" />
+          <StatCard icon={MapPin} label="Addresses" count={user?.stats?.addressCount} to="/account/addresses" />
         </div>
 
-        {/* ── Section 1 — Personal Information ─────────────────── */}
-        <SectionCard title="Personal Information" icon={User}>
-          <form onSubmit={handleSavePersonal} className="space-y-8">
-            <FloatingInput
-              id="fullName"
-              label="Full Name"
-              required
-              value={personalForm.fullName}
-              onChange={(e) => setPersonalForm({ ...personalForm, fullName: e.target.value })}
-            />
-            <FloatingInput
-              id="phone"
-              label="Phone Number"
-              type="tel"
-              value={personalForm.phone}
-              onChange={(e) => setPersonalForm({ ...personalForm, phone: e.target.value })}
-            />
-            {/* Email — locked */}
-            <div className="relative">
-              <div className="border-b border-eva-outline/30 py-2 text-eva-on-surface-variant font-sans flex items-center justify-between">
-                <span>{user?.email}</span>
-                <Lock className="w-4 h-4 text-eva-on-surface-variant/40" strokeWidth={1.5} />
-              </div>
-              <span className="text-xs text-eva-on-surface-variant/50 font-sans mt-1 block">
-                Email cannot be changed here
-              </span>
+        {/* Personal Information */}
+        <SectionCard title="Personal details" icon={User}>
+          <form onSubmit={handleSavePersonal} className="space-y-5">
+            <div>
+              <label htmlFor="fullName" className="eva-label">
+                Full name
+              </label>
+              <input
+                id="fullName"
+                name="fullName"
+                type="text"
+                autoComplete="name"
+                required
+                className="eva-input"
+                value={personalForm.fullName}
+                onChange={(e) => setPersonalForm({ ...personalForm, fullName: e.target.value })}
+              />
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
+            <div>
+              <label htmlFor="phone" className="eva-label">
+                Phone number
+              </label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                className="eva-input"
+                placeholder="+91 98765 43210"
+                value={personalForm.phone}
+                onChange={(e) => setPersonalForm({ ...personalForm, phone: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <span className="eva-label">Email address</span>
+              <div className="eva-input bg-eva-surface-low text-eva-on-surface-variant flex items-center justify-between">
+                <span className="truncate">{user?.email}</span>
+                <Lock className="w-4 h-4 text-eva-outline shrink-0 ml-2" strokeWidth={1.5} />
+              </div>
+              <p className="text-xs text-eva-on-surface-variant mt-1.5">
+                Email address cannot be changed here.
+              </p>
+            </div>
+
+            <div className="flex items-start gap-2.5 pt-1">
               <input
                 type="checkbox"
                 id="wantsMarketingEmails"
                 checked={personalForm.wantsMarketingEmails}
-                onChange={(e) => setPersonalForm({ ...personalForm, wantsMarketingEmails: e.target.checked })}
-                className="w-4 h-4 text-eva-primary focus:ring-eva-primary border-eva-outline-variant/30 text-eva-primary accent-eva-primary"
+                onChange={(e) =>
+                  setPersonalForm({ ...personalForm, wantsMarketingEmails: e.target.checked })
+                }
+                className="mt-0.5 w-4 h-4 rounded border-eva-outline-variant text-eva-primary accent-eva-primary focus:ring-eva-primary/20"
               />
-              <label htmlFor="wantsMarketingEmails" className="text-sm font-sans text-eva-on-surface-variant">
-                Receive marketing emails and promotional offers
+              <label
+                htmlFor="wantsMarketingEmails"
+                className="text-sm text-eva-on-surface-variant cursor-pointer select-none"
+              >
+                Send me emails about new arrivals and seasonal offers
               </label>
             </div>
 
             <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isSavingPersonal}
-                className="px-10 py-3 text-sm font-medium text-eva-on-primary bg-gradient-to-br from-eva-primary to-eva-primary-container hover:opacity-90 transition-opacity uppercase tracking-widest disabled:opacity-50"
-              >
-                {isSavingPersonal ? 'Saving…' : 'Save Changes'}
+              <button type="submit" disabled={isSavingPersonal} className="eva-btn-primary">
+                {isSavingPersonal && <Loader2 className="w-4 h-4 animate-spin" />}
+                {isSavingPersonal ? 'Saving…' : 'Save changes'}
               </button>
             </div>
           </form>
         </SectionCard>
 
-        {/* ── Section 2 — Account Info ──────────────────────────── */}
-        <SectionCard title="Account Information" icon={ShieldCheck}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 font-sans text-sm">
+        {/* Account Info */}
+        <SectionCard title="Account status" icon={ShieldCheck}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-sm">
             <div>
-              <p className="text-eva-on-surface-variant/60 text-xs uppercase tracking-widest mb-1">Member Since</p>
-              <p className="text-eva-on-surface">{fmt(user?.createdAt)}</p>
+              <p className="eva-eyebrow mb-1">Member since</p>
+              <p className="text-eva-on-surface">{user?.createdAt ? fmt(user.createdAt) : '—'}</p>
             </div>
             <div>
-              <p className="text-eva-on-surface-variant/60 text-xs uppercase tracking-widest mb-1">Account Type</p>
+              <p className="eva-eyebrow mb-1">Account type</p>
               <p className="text-eva-on-surface">{ROLE_LABEL[user?.role] || user?.role}</p>
             </div>
             <div>
-              <p className="text-eva-on-surface-variant/60 text-xs uppercase tracking-widest mb-1">Login Method</p>
-              <p className="text-eva-on-surface">{user?.supabaseUid ? 'Google (OAuth)' : 'Email & Password'}</p>
+              <p className="eva-eyebrow mb-1">Sign-in method</p>
+              <p className="text-eva-on-surface">
+                {user?.supabaseUid ? 'Google' : 'Email and password'}
+              </p>
             </div>
             <div>
-              <p className="text-eva-on-surface-variant/60 text-xs uppercase tracking-widest mb-1">Email Verified</p>
-              <div className="flex items-center gap-2">
-                {user?.isVerified
-                  ? <><CheckCircle2 className="w-4 h-4 text-green-600" strokeWidth={2} /><span className="text-green-700">Verified</span></>
-                  : <><ShieldAlert className="w-4 h-4 text-amber-500" strokeWidth={2} /><span className="text-amber-600">Not verified</span></>
-                }
-              </div>
+              <p className="eva-eyebrow mb-1">Email status</p>
+              {user?.isVerified ? (
+                <span className="eva-badge eva-badge-sage">
+                  <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />
+                  Verified
+                </span>
+              ) : (
+                <span className="eva-badge eva-badge-amber">
+                  <ShieldAlert className="w-3.5 h-3.5" strokeWidth={2} />
+                  Not verified
+                </span>
+              )}
             </div>
           </div>
         </SectionCard>
 
-        {/* ── Section 3 — Password Change (email users only) ───── */}
+        {/* Password Change */}
         {!isGoogleUser && (
-          <SectionCard title="Change Password" icon={Lock}>
-            <form onSubmit={handleChangePassword} className="space-y-8">
+          <SectionCard title="Password" icon={Lock}>
+            <form onSubmit={handleChangePassword} className="space-y-5">
               {[
-                { key: 'current', label: 'Current Password' },
-                { key: 'next',    label: 'New Password (min 8 characters)' },
-                { key: 'confirm', label: 'Confirm New Password' },
-              ].map(({ key, label }) => (
-                <FloatingInput
-                  key={key}
-                  id={`pw_${key}`}
-                  label={label}
-                  type={showPw[key] ? 'text' : 'password'}
-                  required
-                  value={pwForm[key]}
-                  onChange={(e) => setPwForm({ ...pwForm, [key]: e.target.value })}
-                  rightEl={
-                    <button type="button" onClick={() => setShowPw({ ...showPw, [key]: !showPw[key] })} className="text-eva-on-surface-variant/50 hover:text-eva-on-surface transition-colors">
-                      {showPw[key] ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
+                { key: 'current', label: 'Current password', autoComplete: 'current-password' },
+                { key: 'next', label: 'New password (at least 8 characters)', autoComplete: 'new-password' },
+                { key: 'confirm', label: 'Confirm new password', autoComplete: 'new-password' },
+              ].map(({ key, label, autoComplete }) => (
+                <div key={key}>
+                  <label htmlFor={`pw_${key}`} className="eva-label">
+                    {label}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id={`pw_${key}`}
+                      type={showPw[key] ? 'text' : 'password'}
+                      autoComplete={autoComplete}
+                      required
+                      value={pwForm[key]}
+                      onChange={(e) => setPwForm({ ...pwForm, [key]: e.target.value })}
+                      className="eva-input pr-11"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPw({ ...showPw, [key]: !showPw[key] })}
+                      aria-label={showPw[key] ? `Hide ${label}` : `Show ${label}`}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-eva-on-surface-variant hover:text-eva-on-surface transition-colors p-1"
+                    >
+                      {showPw[key] ? (
+                        <EyeOff className="w-4 h-4" strokeWidth={1.5} />
+                      ) : (
+                        <Eye className="w-4 h-4" strokeWidth={1.5} />
+                      )}
                     </button>
-                  }
-                />
+                  </div>
+                </div>
               ))}
               <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={isSavingPw}
-                  className="px-10 py-3 text-sm font-medium text-eva-on-primary bg-gradient-to-br from-eva-primary to-eva-primary-container hover:opacity-90 transition-opacity uppercase tracking-widest disabled:opacity-50"
-                >
-                  {isSavingPw ? 'Updating…' : 'Update Password'}
+                <button type="submit" disabled={isSavingPw} className="eva-btn-primary">
+                  {isSavingPw && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {isSavingPw ? 'Updating…' : 'Update password'}
                 </button>
               </div>
             </form>
           </SectionCard>
         )}
 
-        {/* ── Section 6 — Danger Zone ───────────────────────────── */}
-        <div className="bg-eva-surface-container-lowest outline outline-1 outline-red-200/40 shadow-[0_4px_24px_rgba(27,28,25,0.05)] p-8 rounded-sm">
-          <div className="flex items-center gap-3 mb-6 pb-4 border-b border-red-200/30">
-            <AlertTriangle className="w-5 h-5 text-red-500" strokeWidth={1.5} />
-            <h2 className="text-xl font-serif text-eva-on-surface">Danger Zone</h2>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <button
-              onClick={logout}
-              className="flex items-center justify-center gap-2 px-8 py-3 border border-eva-outline/30 text-sm font-sans text-eva-on-surface hover:border-eva-primary hover:text-eva-primary transition-colors uppercase tracking-widest"
-            >
+        {/* Account Actions */}
+        <SectionCard title="Account actions" icon={AlertTriangle} danger>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button type="button" onClick={logout} className="eva-btn-secondary">
               <LogOut className="w-4 h-4" strokeWidth={1.5} />
-              Sign Out
+              Sign out
             </button>
             <button
+              type="button"
               onClick={() => setShowDeleteModal(true)}
-              className="flex items-center justify-center gap-2 px-8 py-3 border border-red-300/50 text-sm font-sans text-red-500 hover:bg-red-50/50 transition-colors uppercase tracking-widest"
+              className="eva-btn-secondary border-eva-error/40 text-eva-error hover:bg-eva-error-soft hover:border-eva-error hover:text-eva-error"
             >
               <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-              Delete Account
+              Delete account
             </button>
           </div>
-        </div>
-
+        </SectionCard>
       </div>
 
-      {/* ── Delete Confirmation Modal ─────────────────────────────── */}
+      {/* Delete Confirmation Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
-          <div className="bg-eva-surface-container-lowest outline outline-1 outline-eva-outline-variant/20 shadow-2xl p-8 max-w-md w-full rounded-sm">
-            <div className="flex items-center gap-3 mb-4">
-              <AlertTriangle className="w-6 h-6 text-red-500 flex-shrink-0" strokeWidth={1.5} />
-              <h3 className="text-xl font-serif text-eva-on-surface">Delete Account</h3>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs px-4"
+          onClick={() => {
+            setShowDeleteModal(false);
+            setDeleteConfirm('');
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-account-title"
+            className="eva-card p-6 sm:p-8 max-w-md w-full"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 mb-3">
+              <AlertTriangle className="w-5 h-5 text-eva-error shrink-0" strokeWidth={1.75} />
+              <h3 id="delete-account-title" className="eva-h3">
+                Delete account
+              </h3>
             </div>
-            <p className="text-eva-on-surface-variant font-sans text-sm mb-6 leading-relaxed">
-              This action is <strong>permanent and irreversible</strong>. All your orders, addresses, and wishlist items will be deleted. You cannot undo this.
+            <p className="text-sm text-eva-on-surface-variant mb-5 leading-relaxed">
+              This is permanent and cannot be undone. Your orders, saved addresses, and wishlist will
+              all be deleted.
             </p>
-            <p className="text-sm font-sans text-eva-on-surface-variant mb-2">
-              Type <strong className="text-eva-on-surface">DELETE</strong> to confirm:
-            </p>
+            <label htmlFor="delete-confirm-input" className="eva-label">
+              Type DELETE to confirm
+            </label>
             <input
+              id="delete-confirm-input"
               type="text"
               value={deleteConfirm}
               onChange={(e) => setDeleteConfirm(e.target.value)}
               placeholder="DELETE"
-              className="w-full border-b border-eva-outline py-2 bg-transparent text-eva-on-surface font-sans focus:outline-none focus:border-red-400 mb-6"
+              className="eva-input mb-6"
             />
-            <div className="flex gap-3">
+            <div className="flex flex-col-reverse sm:flex-row gap-3">
               <button
-                onClick={() => { setShowDeleteModal(false); setDeleteConfirm(''); }}
-                className="flex-1 py-3 border border-eva-outline/30 text-sm font-sans text-eva-on-surface hover:border-eva-primary transition-colors uppercase tracking-widest"
+                type="button"
+                onClick={() => {
+                  setShowDeleteModal(false);
+                  setDeleteConfirm('');
+                }}
+                className="eva-btn-secondary flex-1"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleDeleteAccount}
                 disabled={isDeleting || deleteConfirm !== 'DELETE'}
-                className="flex-1 py-3 text-sm font-sans text-white bg-red-500 hover:bg-red-600 transition-colors uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
+                className="eva-btn-danger flex-1"
               >
-                {isDeleting ? 'Deleting…' : 'Delete Account'}
+                {isDeleting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {isDeleting ? 'Deleting…' : 'Delete account'}
               </button>
             </div>
           </div>

@@ -1,44 +1,77 @@
 import React from 'react';
+import { Check, XCircle } from 'lucide-react';
+
+const STEPS = ['Pending', 'Confirmed', 'Dispatched', 'Delivered'];
 
 const OrderTimeline = ({ status }) => {
-  const steps = ['Pending', 'Confirmed', 'Dispatched', 'Delivered'];
-  const currentIndex = steps.indexOf(status) === -1 ? 0 : steps.indexOf(status);
+  const normalized = String(status || '').trim().toLowerCase();
+
+  if (normalized === 'cancelled' || normalized === 'canceled') {
+    return (
+      <div className="py-5 font-sans">
+        <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-eva-error-soft text-eva-error border border-eva-error/20 text-sm font-medium">
+          <XCircle className="w-4 h-4 flex-shrink-0" />
+          <span>Order Cancelled</span>
+        </div>
+      </div>
+    );
+  }
+
+  const matchedIndex = STEPS.findIndex((s) => s.toLowerCase() === normalized);
+  const currentIndex = matchedIndex === -1 ? 0 : matchedIndex;
+  const progressPercent = (currentIndex / (STEPS.length - 1)) * 100;
 
   return (
-    <div className="py-8 font-sans">
+    <div className="py-6 font-sans" aria-label={`Order status: ${STEPS[currentIndex]}`}>
       <div className="relative">
-        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-0.5 bg-eva-outline-variant/30"></div>
-        <div 
-          className="absolute left-0 top-1/2 -translate-y-1/2 h-0.5 bg-eva-primary transition-all duration-700" 
-          style={{ width: \`\${(currentIndex / (steps.length - 1)) * 100}%\` }}
-        ></div>
-        
-        <div className="relative flex justify-between">
-          {steps.map((step, index) => {
-            const isCompleted = index <= currentIndex;
+        {/* Track background */}
+        <div
+          aria-hidden="true"
+          className="absolute left-3 right-3 top-3.5 h-0.5 bg-eva-outline-variant/50"
+        />
+        {/* Active progress */}
+        <div
+          aria-hidden="true"
+          className="absolute left-3 top-3.5 h-0.5 bg-eva-primary transition-all duration-500 ease-[var(--ease-eva)]"
+          style={{ width: `calc(${progressPercent}% - ${progressPercent === 100 ? '24px' : '12px'})` }}
+        />
+
+        <ol className="relative flex justify-between items-start gap-2">
+          {STEPS.map((step, index) => {
+            const isCompleted = index < currentIndex;
             const isCurrent = index === currentIndex;
-            
+            const isReached = index <= currentIndex;
+
             return (
-              <div key={step} className="flex flex-col items-center">
-                <div 
-                  className={\`w-6 h-6 rounded-full flex items-center justify-center border-2 transition-colors duration-500 bg-eva-surface 
-                    \${isCompleted ? 'border-eva-primary' : 'border-eva-outline-variant'}
-                    \${isCurrent ? 'ring-4 ring-eva-primary/20' : ''}
-                  \`}
+              <li
+                key={step}
+                aria-current={isCurrent ? 'step' : undefined}
+                className="flex flex-col items-center text-center min-w-0 flex-1"
+              >
+                <div
+                  className={`w-7 h-7 rounded-full flex items-center justify-center border-2 transition-all duration-300 bg-eva-surface-lowest ${
+                    isReached ? 'border-eva-primary' : 'border-eva-outline-variant'
+                  } ${isCurrent ? 'ring-4 ring-eva-primary/15' : ''}`}
                 >
-                  {isCompleted && index < currentIndex ? (
-                    <svg className="w-3 h-3 text-eva-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+                  {isCompleted ? (
+                    <Check className="w-3.5 h-3.5 text-eva-primary" strokeWidth={2.5} />
                   ) : isCurrent ? (
-                     <div className="w-2 h-2 rounded-full bg-eva-primary"></div>
+                    <span className="w-2 h-2 rounded-full bg-eva-primary" />
                   ) : null}
                 </div>
-                <span className={\`mt-3 text-xs tracking-widest uppercase \${isCompleted ? 'text-eva-on-surface font-medium' : 'text-eva-on-surface-variant'}\`}>
+                <span
+                  className={`mt-2.5 text-[10px] sm:text-xs tracking-[0.1em] uppercase leading-tight ${
+                    isReached
+                      ? 'text-eva-on-surface font-semibold'
+                      : 'text-eva-on-surface-variant'
+                  }`}
+                >
                   {step}
                 </span>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ol>
       </div>
     </div>
   );

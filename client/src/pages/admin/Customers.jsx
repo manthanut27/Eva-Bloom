@@ -1,120 +1,197 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
+import { Search, Users, Mail, CheckCircle2 } from 'lucide-react';
+import DataTable from '../../components/DataTable';
+import {
+  AdminPageHeader,
+  AdminStatusBadge,
+  AdminTableSkeleton,
+  AdminEmptyState,
+} from './adminShared';
+import { formatShortDate } from './adminUtils';
 
 const Customers = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [customers, setCustomers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchCustomers = () => {
-    setIsLoading(true);
-    api.get('/admin/customers')
-      .then(({ data }) => setCustomers(data.data || []))
-      .catch((err) => toast.error('Failed to load customers'))
-      .finally(() => setIsLoading(false));
-  };
-
   useEffect(() => {
-    fetchCustomers();
+    api
+      .get('/admin/customers')
+      .then(({ data }) => setCustomers(data.data || []))
+      .catch(() => toast.error('Could not load customers'))
+      .finally(() => setIsLoading(false));
   }, []);
 
   const handleToggleBan = async (customer) => {
     const action = customer.isBanned ? 'unban' : 'ban';
-    if (!window.confirm(`Are you sure you want to ${action} ${customer.name}?`)) return;
+    if (!window.confirm(`Are you sure you want to ${action} ${customer.name}?`))
+      return;
 
     try {
-      await api.patch(`/admin/customers/${customer.id}/ban`, { isBanned: !customer.isBanned });
-      toast.success(`Customer ${action}ned successfully`);
-      setCustomers(customers.map(c => c.id === customer.id ? { ...c, isBanned: !c.isBanned } : c));
+      await api.patch(`/admin/customers/${customer.id}/ban`, {
+        isBanned: !customer.isBanned,
+      });
+      toast.success(`Customer ${action}ned`);
+      setCustomers((prev) =>
+        prev.map((c) =>
+          c.id === customer.id ? { ...c, isBanned: !c.isBanned } : c
+        )
+      );
     } catch (err) {
-      toast.error(err.response?.data?.error?.message || `Failed to ${action} customer`);
+      toast.error(
+        err.response?.data?.error?.message || `Could not ${action} customer`
+      );
     }
   };
 
-  const filteredCustomers = customers.filter(c => 
-    c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    c.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredCustomers = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) =>
+        c.name?.toLowerCase().includes(q) ||
+        c.email?.toLowerCase().includes(q)
+    );
+  }, [customers, searchTerm]);
 
-  const formatDate = (dateStr) => {
-    return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  };
+  const columns = [
+    {
+      key: 'name',
+      label: 'Customer',
+      render: (val, row) => (
+        <div className="flex items-center gap-1.5">
+          <span className="font-medium text-eva-on-surface">{val}</span>
+          {row.isVerified && (
+            <CheckCircle2
+              className="w-3.5 h-3.5 text-eva-sage shrink-0"
+              title="Verified Account"
+            />
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'email',
+      label: 'Email',
+      render: (val) => (
+        <span className="text-eva-on-surface-variant">{val}</span>
+      ),
+    },
+    {
+      key: 'ordersCount',
+      label: 'Orders',
+      render: (val) => (
+        <span className="eva-tabular">
+          <span className="font-medium text-eva-on-surface">{val}</span>{' '}
+          <span className="text-eva-on-surface-variant">total</span>
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      label: 'Joined',
+      render: (val) => (
+        <span className="text-eva-on-surface-variant eva-tabular">
+          {formatShortDate(val)}
+        </span>
+      ),
+    },
+    {
+      key: 'isBanned',
+      label: 'Status',
+      render: (val) => (
+        <AdminStatusBadge status={!val ? 'ACTIVE' : 'BANNED'} />
+      ),
+    },
+  ];
 
   return (
     <div className="max-w-7xl mx-auto pb-12">
-      <div className="flex flex-col md:flex-row justify-between md:items-end mb-8 border-b border-eva-outline-variant/30 pb-4 gap-4">
-        <h1 className="text-3xl font-serif text-eva-on-surface">Customers</h1>
-        <div className="relative">
-          <input 
-            type="text" 
-            placeholder="Search by name or email..." 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full md:w-64 bg-transparent border-0 border-b border-eva-outline py-2 pl-8 text-eva-on-surface placeholder:text-eva-on-surface-variant focus:ring-0 focus:border-eva-primary text-sm font-sans" 
-          />
-          <svg className="w-4 h-4 absolute left-1 top-2.5 text-eva-on-surface-variant" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Customers"
+        subtitle="View customer accounts, order counts, and access status."
+        badge={
+          !isLoading && (
+            <span className="eva-badge eva-badge-neutral eva-tabular">
+              {customers.length} total
+            </span>
+          )
+        }
+        actions={
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-eva-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search name or email"
+              aria-label="Search customers"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="eva-input pl-9 py-2 text-sm"
+            />
+          </div>
+        }
+      />
 
-      <div className="bg-eva-surface-container-lowest shadow-[0_5px_30px_rgba(27,28,25,0.03)] outline outline-1 outline-eva-outline-variant/15 overflow-x-auto min-h-[400px]">
-        {isLoading ? (
-           <div className="flex h-64 items-center justify-center">
-            <div className="w-8 h-8 border-2 border-eva-outline border-t-eva-primary rounded-full animate-spin" />
-          </div>
-        ) : customers.length === 0 ? (
-           <div className="flex flex-col items-center justify-center p-12 text-center text-eva-on-surface-variant font-sans">
-             <p className="mb-2">No customers found.</p>
-          </div>
-        ) : (
-          <table className="w-full text-left font-sans text-sm whitespace-nowrap">
-            <thead className="bg-eva-surface-container-low text-eva-on-surface-variant border-b border-eva-outline-variant/30">
-              <tr>
-                <th className="font-medium p-4 pl-6">Customer</th>
-                <th className="font-medium p-4">Email</th>
-                <th className="font-medium p-4">Orders</th>
-                <th className="font-medium p-4">Joined</th>
-                <th className="font-medium p-4">Status</th>
-                <th className="font-medium p-4 pr-6 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-eva-outline-variant/20">
-              {filteredCustomers.map(customer => (
-                <tr key={customer.id} className="hover:bg-eva-surface-container-low/50 transition-colors">
-                  <td className="p-4 pl-6 font-medium text-eva-on-surface">
-                    {customer.name}
-                    {customer.isVerified && <span className="text-green-600 ml-2" title="Verified Account">✓</span>}
-                  </td>
-                  <td className="p-4 text-eva-on-surface-variant">{customer.email}</td>
-                  <td className="p-4 text-eva-on-surface-variant overflow-hidden"><span className="text-eva-on-surface font-medium">{customer.ordersCount}</span> total</td>
-                  <td className="p-4 text-eva-on-surface-variant">{formatDate(customer.createdAt)}</td>
-                  <td className="p-4">
-                    <span className={`inline-flex px-2 py-1 text-xs tracking-wider uppercase ${!customer.isBanned ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                      {!customer.isBanned ? 'Active' : 'Banned'}
-                    </span>
-                  </td>
-                  <td className="p-4 pr-6 text-right space-x-3">
-                    <a href={`mailto:${customer.email}`} className="text-eva-primary hover:text-eva-primary-container transition-colors">Email</a>
-                    {!customer.isBanned ? (
-                      <button onClick={() => handleToggleBan(customer)} className="text-eva-error hover:text-red-700 transition-colors">Ban</button>
-                    ) : (
-                      <button onClick={() => handleToggleBan(customer)} className="text-green-600 hover:text-green-700 transition-colors">Unban</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {filteredCustomers.length === 0 && (
-                <tr>
-                  <td colSpan="6" className="p-8 text-center text-eva-on-surface-variant">No customers found matching that search.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        )}
-      </div>
+      {isLoading ? (
+        <div className="eva-card overflow-hidden">
+          <AdminTableSkeleton rows={6} />
+        </div>
+      ) : customers.length === 0 ? (
+        <div className="eva-card">
+          <AdminEmptyState
+            icon={Users}
+            title="No customers yet"
+            description="Registered customer accounts will appear here."
+          />
+        </div>
+      ) : filteredCustomers.length === 0 ? (
+        <div className="eva-card">
+          <AdminEmptyState
+            icon={Search}
+            title="No matching customers"
+            description={`No customers matched "${searchTerm}".`}
+            action={
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="eva-btn-secondary text-xs uppercase tracking-wider px-4 py-2"
+              >
+                Clear search
+              </button>
+            }
+          />
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filteredCustomers}
+          keyExtractor={(row) => row.id}
+          renderActions={(customer) => (
+            <div className="inline-flex items-center gap-3 text-xs font-medium">
+              <a
+                href={`mailto:${customer.email}`}
+                className="inline-flex items-center gap-1 text-eva-primary hover:text-eva-primary-hover transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                Email
+              </a>
+              <button
+                type="button"
+                onClick={() => handleToggleBan(customer)}
+                className={`cursor-pointer transition-colors ${
+                  !customer.isBanned
+                    ? 'text-eva-error hover:opacity-80'
+                    : 'text-eva-sage hover:opacity-80'
+                }`}
+              >
+                {!customer.isBanned ? 'Ban' : 'Unban'}
+              </button>
+            </div>
+          )}
+        />
+      )}
     </div>
   );
 };

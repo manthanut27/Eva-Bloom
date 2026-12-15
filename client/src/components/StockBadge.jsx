@@ -1,31 +1,44 @@
 import React from 'react';
 
+const STATUS_CONFIG = {
+  IN_STOCK: {
+    text: 'In stock · Ready to ship',
+    badgeClass: 'eva-badge-sage',
+    dotClass: 'bg-eva-sage',
+    pulse: false,
+  },
+  LOW_STOCK: {
+    text: 'Low stock · Few left',
+    badgeClass: 'eva-badge-amber',
+    dotClass: 'bg-eva-warning',
+    pulse: true,
+  },
+  OUT_OF_STOCK: {
+    text: 'Out of stock',
+    badgeClass: 'eva-badge-error',
+    dotClass: 'bg-eva-error',
+    pulse: false,
+  },
+};
+
 const StockBadge = ({ status }) => {
-  let config = {
-    text: '',
-    dotColor: '',
-    borderColor: ''
+  const config = STATUS_CONFIG[status] || {
+    text: 'In stock',
+    badgeClass: 'eva-badge-sage',
+    dotClass: 'bg-eva-sage',
+    pulse: false,
   };
 
-  switch (status) {
-    case 'IN_STOCK':
-      config = { text: 'In Stock - Ready to Ship', dotColor: 'bg-green-500', borderColor: 'border-green-500/30' };
-      break;
-    case 'LOW_STOCK':
-      config = { text: 'Low Stock - Order Soon', dotColor: 'bg-amber-500', borderColor: 'border-amber-500/30' };
-      break;
-    case 'OUT_OF_STOCK':
-      config = { text: 'Out of Stock - Join Waitlist', dotColor: 'bg-eva-error', borderColor: 'border-eva-error/30' };
-      break;
-    default:
-      config = { text: 'In Stock', dotColor: 'bg-green-500', borderColor: 'border-green-500/30' };
-  }
-
   return (
-    <div className={\`inline-flex items-center px-3 py-1.5 border \${config.borderColor} bg-eva-surface text-xs font-sans font-medium uppercase tracking-widest text-eva-on-surface\`}>
-      <span className={\`w-1.5 h-1.5 rounded-full \${config.dotColor} mr-2 \${status === 'LOW_STOCK' ? 'animate-pulse' : ''}\`}></span>
-      {config.text}
-    </div>
+    <span className={`eva-badge ${config.badgeClass} gap-2`}>
+      <span
+        aria-hidden="true"
+        className={`w-1.5 h-1.5 rounded-full ${config.dotClass} ${
+          config.pulse ? 'animate-pulse' : ''
+        }`}
+      />
+      <span>{config.text}</span>
+    </span>
   );
 };
 

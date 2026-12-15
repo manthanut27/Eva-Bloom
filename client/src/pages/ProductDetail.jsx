@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Heart, Truck, ShieldCheck } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Heart, Truck, ShieldCheck, RotateCcw, ChevronRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import api from '../lib/api';
 import toast from 'react-hot-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import StockBadge from '../components/StockBadge';
+import StarRating from '../components/StarRating';
 
 const fmt = (n) => '₹' + Number(n).toLocaleString('en-IN');
 
@@ -12,11 +15,15 @@ const ProductDetail = () => {
   const { id: slug } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { isAuthenticated } = useAuth();
 
   const [product, setProduct] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [isWishlistBusy, setIsWishlistBusy] = useState(false);
+  const [isAddingToBag, setIsAddingToBag] = useState(false);
 
   // Selected variant state
   const [selectedSize, setSelectedSize] = useState('');
@@ -24,54 +31,85 @@ const ProductDetail = () => {
 
   useEffect(() => {
     if (!slug) return;
+    let active = true;
     setIsLoading(true);
-    
+    setActiveImage(0);
+
     Promise.all([
       api.get(`/products/${slug}`),
-      api.get(`/reviews/${slug}`).catch(() => ({ data: { data: [] } })) // gracefully fallback if no reviews configured
+      api.get(`/reviews/${slug}`).catch(() => ({ data: { data: [] } })),
     ])
-    .then(([prodRes, revRes]) => {
-      const p = prodRes.data.data;
-      setProduct(p);
-      setReviews(revRes.data.data || []);
-      
-      // Pre-select first available variant options
-      const firstVariant = p.variants?.[0];
-      if (firstVariant) {
-        setSelectedMetal(firstVariant.metalColor ?? '');
-        setSelectedSize(firstVariant.size ?? '');
-      }
-    })
-    .catch(() => {
-      toast.error('Product not found');
-      navigate('/shop');
-    })
-    .finally(() => setIsLoading(false));
+      .then(([prodRes, revRes]) => {
+        if (!active) return;
+        const p = prodRes.data.data;
+        setProduct(p);
+        setReviews(revRes.data.data || []);
+
+        const firstVariant = p.variants?.[0];
+        if (firstVariant) {
+          setSelectedMetal(firstVariant.metalColor ?? '');
+          setSelectedSize(firstVariant.size ?? '');
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        toast.error('Product not found');
+        navigate('/shop');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [slug, navigate]);
+
+  // Check if product is in user's wishlist when signed in
+  useEffect(() => {
+    if (!isAuthenticated || !product?.id) {
+      setIsWishlisted(false);
+      return;
+    }
+    let active = true;
+    api
+      .get('/wishlists')
+      .then(({ data }) => {
+        if (!active) return;
+        const list = data.data || [];
+        setIsWishlisted(list.some((item) => item.productId === product.id));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, product?.id]);
+
+  const averageRating = useMemo(() => {
+    if (!reviews.length) return 0;
+    return reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / reviews.length;
+  }, [reviews]);
 
   if (isLoading) {
     return (
-      <div className="bg-eva-surface min-h-screen pt-12 pb-24">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="flex flex-col lg:flex-row gap-16">
-            <div className="w-full lg:w-1/2 flex flex-col gap-4">
-              <Skeleton className="aspect-square w-full rounded-xl" />
-              <div className="flex gap-4">
+      <div className="bg-eva-surface min-h-screen pt-24 sm:pt-28 pb-14">
+        <div className="eva-container">
+          <Skeleton className="h-4 w-56 mb-8" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+            <div className="lg:col-span-7 flex flex-col gap-4">
+              <Skeleton className="aspect-[4/5] w-full rounded-xl" />
+              <div className="flex gap-3">
                 {[...Array(4)].map((_, i) => (
-                  <Skeleton key={i} className="h-16 w-16 rounded-md" />
+                  <Skeleton key={i} className="h-16 w-16 rounded-lg" />
                 ))}
               </div>
             </div>
-            <div className="w-full lg:w-1/2 pt-4 flex flex-col gap-6">
-              <Skeleton className="h-6 w-48" />
-              <Skeleton className="h-8 w-3/4" />
-              <Skeleton className="h-6 w-32" />
-              <div className="flex flex-col gap-2">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
-              </div>
-              <Skeleton className="h-10 w-full mt-4" />
+            <div className="lg:col-span-5 space-y-5 pt-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-10 w-3/4" />
+              <Skeleton className="h-7 w-28" />
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-12 w-full" />
             </div>
           </div>
         </div>
@@ -81,18 +119,15 @@ const ProductDetail = () => {
 
   if (!product) return null;
 
-  // Find the variant that matches both selected size + metal (or best match)
-  const matchedVariant = product.variants.find(
-    (v) => v.size === selectedSize && v.metalColor === selectedMetal
-  ) || product.variants.find(
-    (v) => v.size === selectedSize
-  ) || product.variants.find(
-    (v) => v.metalColor === selectedMetal
-  ) || product.variants[0];
+  const variants = product.variants || [];
+  const matchedVariant =
+    variants.find((v) => v.size === selectedSize && v.metalColor === selectedMetal) ||
+    variants.find((v) => v.size === selectedSize) ||
+    variants.find((v) => v.metalColor === selectedMetal) ||
+    variants[0];
 
-  // Unique options for pickers
-  const metalColors = [...new Set(product.variants.map((v) => v.metalColor).filter(Boolean))];
-  const sizes = [...new Set(product.variants.map((v) => v.size).filter(Boolean))];
+  const metalColors = [...new Set(variants.map((v) => v.metalColor).filter(Boolean))];
+  const sizes = [...new Set(variants.map((v) => v.size).filter(Boolean))];
 
   const images = product.images?.length
     ? product.images.map((img) => img.url)
@@ -100,7 +135,9 @@ const ProductDetail = () => {
 
   const displayPrice = matchedVariant?.price ?? product.basePrice;
   const comparePrice = matchedVariant?.comparePrice;
-  const inStock = (matchedVariant?.stockQty ?? 0) > 0;
+  const stockQty = matchedVariant?.stockQty ?? 0;
+  const inStock = stockQty > 0;
+  const stockStatus = !inStock ? 'OUT_OF_STOCK' : stockQty <= 3 ? 'LOW_STOCK' : 'IN_STOCK';
 
   const handleAddToCart = async () => {
     if (sizes.length > 0 && !selectedSize) {
@@ -115,86 +152,165 @@ const ProductDetail = () => {
       toast.error('This variant is out of stock');
       return;
     }
-    await addToCart({
-      variantId: matchedVariant.id,   // real UUID — works with the backend
-      name: product.name,
-      variant: [matchedVariant.metalColor, matchedVariant.size ? `Size ${matchedVariant.size}` : null].filter(Boolean).join(', '),
-      image: images[0],
-      priceNumber: displayPrice,
-    });
+    setIsAddingToBag(true);
+    try {
+      await addToCart({
+        variantId: matchedVariant.id,
+        name: product.name,
+        variant: [matchedVariant.metalColor, matchedVariant.size ? `Size ${matchedVariant.size}` : null]
+          .filter(Boolean)
+          .join(', '),
+        image: images[0],
+        priceNumber: displayPrice,
+      });
+    } finally {
+      setIsAddingToBag(false);
+    }
+  };
+
+  const handleToggleWishlist = async () => {
+    if (!isAuthenticated) {
+      toast.error('Sign in to save pieces to your wishlist');
+      return;
+    }
+    if (isWishlistBusy || !product?.id) return;
+    setIsWishlistBusy(true);
+    try {
+      if (isWishlisted) {
+        await api.delete(`/wishlists/${product.id}`);
+        setIsWishlisted(false);
+        toast.success('Removed from wishlist');
+      } else {
+        await api.post('/wishlists', { productId: product.id });
+        setIsWishlisted(true);
+        toast.success('Saved to wishlist');
+      }
+    } catch {
+      toast.error('Could not update wishlist');
+    } finally {
+      setIsWishlistBusy(false);
+    }
   };
 
   return (
-    <div className="bg-eva-surface min-h-screen pt-12 pb-24">
-      <div className="max-w-7xl mx-auto px-6">
-
+    <div className="bg-eva-surface min-h-screen pt-24 sm:pt-28 pb-24">
+      <div className="eva-container">
         {/* Breadcrumb */}
-        <div className="text-xs uppercase tracking-widest text-eva-on-surface-variant mb-8 flex space-x-2">
-          <span>Home</span><span>/</span>
-          <span>Shop</span><span>/</span>
-          {product.category && <><span>{product.category.name}</span><span>/</span></>}
-          <span className="text-eva-on-surface font-medium">{product.name}</span>
-        </div>
+        <nav aria-label="Breadcrumb" className="mb-6 sm:mb-10 flex flex-wrap items-center gap-1.5 text-xs text-eva-on-surface-variant">
+          <Link to="/" className="hover:text-eva-primary transition-colors">
+            Home
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-eva-outline" />
+          <Link to="/shop" className="hover:text-eva-primary transition-colors">
+            Shop
+          </Link>
+          {product.category && (
+            <>
+              <ChevronRight className="w-3.5 h-3.5 text-eva-outline" />
+              <Link
+                to={`/shop/${product.category.name.toLowerCase()}`}
+                className="hover:text-eva-primary transition-colors"
+              >
+                {product.category.name}
+              </Link>
+            </>
+          )}
+          <ChevronRight className="w-3.5 h-3.5 text-eva-outline" />
+          <span className="text-eva-on-surface font-medium truncate max-w-[200px] sm:max-w-none">
+            {product.name}
+          </span>
+        </nav>
 
-        <div className="flex flex-col lg:flex-row gap-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
           {/* Image Gallery */}
-          <div className="w-full lg:w-1/2 flex items-start gap-4">
+          <div className="lg:col-span-7 flex flex-col-reverse lg:flex-row gap-4 lg:sticky lg:top-28">
             {images.length > 1 && (
-              <div className="flex flex-col gap-4 w-20 flex-shrink-0">
+              <div className="flex lg:flex-col gap-3 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 lg:w-20 flex-shrink-0">
                 {images.map((img, idx) => (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() => setActiveImage(idx)}
-                    className={`border-2 rounded-sm overflow-hidden ${activeImage === idx ? 'border-eva-primary' : 'border-transparent'}`}
+                    aria-label={`View image ${idx + 1} of ${product.name}`}
+                    className={`w-16 h-20 lg:w-20 lg:h-24 flex-shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
+                      activeImage === idx
+                        ? 'border-eva-primary shadow-sm'
+                        : 'border-eva-outline-variant/50 opacity-75 hover:opacity-100'
+                    }`}
                   >
-                    <img src={img} alt="Thumbnail" className="w-full aspect-square object-cover" />
+                    <img src={img} alt="" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
             )}
-            <div className="flex-grow bg-eva-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-8 aspect-[4/5] shadow-sm">
-              <img src={images[activeImage]} alt={product.name} className="w-full h-auto object-cover" />
+
+            <div className="flex-grow eva-card overflow-hidden bg-eva-surface-low aspect-[4/5] flex items-center justify-center">
+              <img
+                src={images[activeImage]}
+                alt={product.name}
+                className="w-full h-full object-cover transition-opacity duration-300"
+              />
             </div>
           </div>
 
           {/* Product Info */}
-          <div className="w-full lg:w-1/2 pt-4">
-            <h1 className="text-4xl font-serif text-eva-on-surface mb-2">{product.name}</h1>
+          <div className="lg:col-span-5 pt-1">
+            {product.category?.name && (
+              <p className="eva-eyebrow text-eva-primary mb-2">{product.category.name}</p>
+            )}
+            <h1 className="eva-h1 mb-3">{product.name}</h1>
 
-            <div className="flex items-baseline gap-3 mb-6">
-              <p className="text-2xl text-eva-on-surface font-light">{fmt(displayPrice)}</p>
-              {comparePrice && (
-                <p className="text-lg text-eva-on-surface-variant line-through font-light">{fmt(comparePrice)}</p>
+            <div className="flex flex-wrap items-center gap-4 mb-5">
+              <div className="flex items-baseline gap-2.5">
+                <span className="text-2xl font-medium text-eva-on-surface eva-tabular">
+                  {fmt(displayPrice)}
+                </span>
+                {comparePrice && comparePrice > displayPrice && (
+                  <span className="text-base text-eva-on-surface-variant line-through eva-tabular">
+                    {fmt(comparePrice)}
+                  </span>
+                )}
+              </div>
+              {reviews.length > 0 && (
+                <StarRating rating={averageRating} count={reviews.length} />
               )}
             </div>
 
+            <div className="mb-6">
+              <StockBadge status={stockStatus} />
+            </div>
+
             {product.description && (
-              <p className="text-eva-on-surface-variant font-light leading-relaxed mb-8">{product.description}</p>
+              <p className="text-eva-on-surface-variant text-sm sm:text-base leading-relaxed mb-6">
+                {product.description}
+              </p>
             )}
 
-            {product.material && (
-              <p className="text-sm text-eva-on-surface-variant font-sans mb-6">
-                {product.material}{product.purity ? ` · ${product.purity}` : ''}
-                {product.weightGrams ? ` · ${product.weightGrams}g` : ''}
-              </p>
+            {(product.material || product.purity || product.weightGrams) && (
+              <div className="bg-eva-surface-low rounded-lg px-4 py-3 mb-6 text-xs sm:text-sm text-eva-on-surface-variant flex flex-wrap gap-x-4 gap-y-1 border border-eva-outline-variant/50">
+                {product.material && <span>Material: <strong className="text-eva-on-surface font-medium">{product.material}</strong></span>}
+                {product.purity && <span>Purity: <strong className="text-eva-on-surface font-medium">{product.purity}</strong></span>}
+                {product.weightGrams && <span>Weight: <strong className="text-eva-on-surface font-medium eva-tabular">{product.weightGrams}g</strong></span>}
+              </div>
             )}
 
             {/* Metal Color Picker */}
             {metalColors.length > 0 && (
               <div className="mb-6">
-                <div className="flex justify-between items-center mb-3">
-                  <span className="text-sm font-semibold uppercase tracking-widest text-eva-on-surface-variant">Metal Color</span>
-                  <span className="text-sm text-eva-primary font-serif italic">{selectedMetal}</span>
+                <div className="flex justify-between items-center mb-2.5">
+                  <span className="eva-label mb-0">Metal</span>
+                  <span className="text-sm text-eva-primary font-medium">{selectedMetal}</span>
                 </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2.5">
                   {metalColors.map((color) => (
                     <button
                       key={color}
+                      type="button"
                       onClick={() => setSelectedMetal(color)}
-                      className={`px-4 py-2 text-xs font-sans border transition-colors ${
+                      className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all ${
                         selectedMetal === color
-                          ? 'border-eva-primary bg-eva-primary-fixed/10 text-eva-primary'
-                          : 'border-eva-outline/30 text-eva-on-surface-variant hover:border-eva-primary'
+                          ? 'border-eva-primary bg-eva-primary-fixed text-eva-primary'
+                          : 'border-eva-outline-variant bg-eva-surface-lowest text-eva-on-surface-variant hover:border-eva-on-surface/40 hover:text-eva-on-surface'
                       }`}
                     >
                       {color}
@@ -206,95 +322,137 @@ const ProductDetail = () => {
 
             {/* Size Picker */}
             {sizes.length > 0 && (
-              <div className="mb-10">
-                <div className="flex justify-between items-center mb-3">
-                  <span className="text-sm font-semibold uppercase tracking-widest text-eva-on-surface-variant">Size</span>
-                </div>
+              <div className="mb-7">
+                <label htmlFor="product-size-select" className="eva-label">
+                  Size
+                </label>
                 <select
+                  id="product-size-select"
                   value={selectedSize}
                   onChange={(e) => setSelectedSize(e.target.value)}
-                  className="w-full bg-transparent border-b border-eva-outline focus:border-eva-primary py-3 text-eva-on-surface outline-none appearance-none cursor-pointer"
+                  className="eva-select"
                 >
-                  <option value="" disabled>Select a size...</option>
+                  <option value="" disabled>
+                    Select a size
+                  </option>
                   {sizes.map((s) => (
-                    <option key={s} value={s}>{s}</option>
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
                   ))}
                 </select>
               </div>
             )}
 
-            {/* Stock status */}
-            {matchedVariant && !inStock && (
-              <p className="text-sm text-eva-error font-sans mb-4">Out of stock</p>
-            )}
-
             {/* Actions */}
-            <div className="flex gap-4 mb-10">
+            <div className="flex gap-3 mb-8">
               <button
+                type="button"
                 onClick={handleAddToCart}
-                disabled={!inStock}
-                className="flex-grow py-4 text-sm font-medium text-eva-on-primary bg-gradient-to-br from-eva-primary to-eva-primary-container hover:opacity-90 transition-opacity uppercase tracking-widest shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={!inStock || isAddingToBag}
+                className="eva-btn-primary flex-grow py-3.5 text-sm uppercase tracking-[0.12em]"
               >
-                {inStock ? 'Add to Cart' : 'Out of Stock'}
+                {isAddingToBag ? 'Adding…' : inStock ? 'Add to bag' : 'Out of stock'}
               </button>
-              <button className="w-12 h-12 flex items-center justify-center border border-eva-outline/30 text-eva-on-surface hover:border-eva-primary hover:text-eva-primary transition-colors">
-                <Heart className="w-5 h-5" strokeWidth={1.5} />
+              <button
+                type="button"
+                onClick={handleToggleWishlist}
+                disabled={isWishlistBusy}
+                aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                className={`w-12 h-12 rounded-lg flex items-center justify-center border transition-colors flex-shrink-0 ${
+                  isWishlisted
+                    ? 'border-eva-error/40 bg-eva-error-soft text-eva-error'
+                    : 'border-eva-outline-variant bg-eva-surface-lowest text-eva-on-surface-variant hover:border-eva-primary hover:text-eva-primary'
+                }`}
+              >
+                <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={1.6} />
               </button>
             </div>
 
-            {/* Trust Badges */}
-            <div className="grid grid-cols-2 gap-4 pt-8 border-t border-eva-outline/20">
-              <div className="flex items-start space-x-3">
-                <ShieldCheck className="w-5 h-5 text-eva-primary flex-shrink-0" strokeWidth={1.5} />
-                <span className="text-sm text-eva-on-surface-variant">Certificate of Authenticity</span>
+            {/* Trust Details */}
+            <div className="space-y-3 pt-6 border-t border-eva-outline-variant/60">
+              <div className="flex items-center gap-3 text-sm text-eva-on-surface-variant">
+                <ShieldCheck className="w-4 h-4 text-eva-primary flex-shrink-0" strokeWidth={1.6} />
+                <span>BIS hallmarked with signed certificate</span>
               </div>
-              <div className="flex items-start space-x-3">
-                <Truck className="w-5 h-5 text-eva-primary flex-shrink-0" strokeWidth={1.5} />
-                <span className="text-sm text-eva-on-surface-variant">Secure, Insured Delivery</span>
+              <div className="flex items-center gap-3 text-sm text-eva-on-surface-variant">
+                <Truck className="w-4 h-4 text-eva-primary flex-shrink-0" strokeWidth={1.6} />
+                <span>Free insured delivery across India</span>
+              </div>
+              <div className="flex items-center gap-3 text-sm text-eva-on-surface-variant">
+                <RotateCcw className="w-4 h-4 text-eva-primary flex-shrink-0" strokeWidth={1.6} />
+                <span>30-day returns and one free resize</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Reviews Section */}
-        <div className="mt-32 pt-16 border-t border-eva-outline/20">
-          <h2 className="text-3xl font-serif text-eva-on-surface mb-10 text-center">Customer Reviews</h2>
-          
+        <section className="mt-20 sm:mt-24 pt-12 border-t border-eva-outline-variant/60">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <p className="eva-eyebrow mb-1.5">Verified Buyers</p>
+              <h2 className="eva-h2">Customer reviews</h2>
+            </div>
+            {reviews.length > 0 && (
+              <StarRating rating={averageRating} count={reviews.length} />
+            )}
+          </div>
+
           {reviews.length === 0 ? (
-            <div className="text-center py-12 bg-eva-surface-container-lowest outline outline-1 outline-eva-outline-variant/15 max-w-3xl mx-auto">
-              <p className="text-eva-on-surface-variant font-sans">No reviews yet for this product. Be the first to share your thoughts after purchasing!</p>
+            <div className="eva-card p-8 sm:p-10 text-center max-w-2xl mx-auto">
+              <p className="text-eva-on-surface-variant text-sm">
+                No reviews yet. Verified buyers can leave a note after delivery.
+              </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {reviews.map((rev) => (
-                <div key={rev.id} className="bg-eva-surface-container-lowest p-6 shadow-[0_5px_30px_rgba(27,28,25,0.03)] outline outline-1 outline-eva-outline-variant/15">
-                  <div className="flex items-center space-x-1 mb-4">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <svg key={star} className={`w-4 h-4 ${star <= rev.rating ? 'text-amber-500 fill-amber-500' : 'text-eva-outline fill-none'}`} viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-                      </svg>
-                    ))}
-                  </div>
-                  {rev.title && <h3 className="font-serif text-lg text-eva-on-surface mb-2">{rev.title}</h3>}
-                  <p className="text-eva-on-surface-variant font-sans text-sm mb-6 leading-relaxed">"{rev.body}"</p>
-                  
-                  {rev.photoUrls && rev.photoUrls.length > 0 && (
-                    <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
-                      {rev.photoUrls.map((url, i) => (
-                        <img key={i} src={url} alt="Review attachment" className="w-16 h-16 object-cover border border-eva-outline" />
-                      ))}
+                <article key={rev.id} className="eva-card p-6 flex flex-col justify-between">
+                  <div>
+                    <div className="mb-3">
+                      <StarRating rating={rev.rating} />
                     </div>
-                  )}
-                  
-                  <div className="flex justify-between items-center text-xs text-eva-on-surface-variant font-sans pt-4 border-t border-eva-outline/20">
-                    <span className="font-medium text-eva-on-surface">{rev.user?.fullName || 'Anonymous'}</span>
-                    <span>{new Date(rev.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                    {rev.title && (
+                      <h3 className="font-serif text-lg font-medium text-eva-on-surface mb-2">
+                        {rev.title}
+                      </h3>
+                    )}
+                    <p className="text-eva-on-surface-variant text-sm mb-5 leading-relaxed">
+                      &ldquo;{rev.body}&rdquo;
+                    </p>
+
+                    {rev.photoUrls && rev.photoUrls.length > 0 && (
+                      <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+                        {rev.photoUrls.map((url, i) => (
+                          <img
+                            key={i}
+                            src={url}
+                            alt="Customer photo"
+                            className="w-16 h-16 rounded-md object-cover border border-eva-outline-variant"
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
+
+                  <div className="flex justify-between items-center text-xs text-eva-on-surface-variant pt-4 border-t border-eva-outline-variant/50">
+                    <span className="font-medium text-eva-on-surface">
+                      {rev.user?.fullName || 'Verified customer'}
+                    </span>
+                    <span>
+                      {new Date(rev.createdAt).toLocaleDateString('en-IN', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  </div>
+                </article>
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

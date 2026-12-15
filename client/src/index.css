@@ -1,61 +1,254 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Noto+Serif:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Noto Serif", serif;
-  --font-sans: "Manrope", sans-serif;
+  /* Typography */
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Surfaces (Warm Linen & Parchment Hierarchy) */
   --color-eva-surface: #fbf9f4;
   --color-eva-surface-low: #f5f3ee;
   --color-eva-surface-lowest: #ffffff;
+  --color-eva-surface-container-lowest: #ffffff;
+  --color-eva-surface-container-low: #f5f3ee;
+  --color-eva-surface-container-high: #ebe7de;
+
+  /* Ink */
   --color-eva-on-surface: #1b1c19;
-  --color-eva-on-surface-variant: #4e4639;
+  --color-eva-on-surface-variant: #575044;
+
+  /* Primary (Warm Antique Brass) */
   --color-eva-primary: #775a19;
+  --color-eva-primary-hover: #624912;
   --color-eva-primary-container: #c5a059;
+  --color-eva-primary-fixed: #f3ead6;
   --color-eva-on-primary: #ffffff;
+
+  /* Botanical & Semantic */
+  --color-eva-sage: #445948;
+  --color-eva-sage-soft: #eaf0eb;
+  --color-eva-warning: #9a6314;
+  --color-eva-warning-soft: #f8efe0;
+  --color-eva-error: #b3261e;
+  --color-eva-error-soft: #fceceb;
+
+  /* Borders */
   --color-eva-outline: #7f7667;
-  --color-eva-outline-variant: #d1c5b4;
-  --color-eva-error: #ba1a1a;
+  --color-eva-outline-variant: #d9d1c3;
+
+  /* Shadows */
+  --shadow-eva-sm: 0 1px 2px rgba(27, 28, 25, 0.04);
+  --shadow-eva-card: 0 4px 20px -2px rgba(27, 28, 25, 0.05), 0 1px 3px rgba(27, 28, 25, 0.03);
+  --shadow-eva-lift: 0 14px 34px -6px rgba(27, 28, 25, 0.09), 0 2px 6px rgba(27, 28, 25, 0.04);
+
+  /* Motion */
+  --ease-eva: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-eva-surface);
+    color: var(--color-eva-on-surface);
+  }
+
   body {
     background-color: var(--color-eva-surface);
     color: var(--color-eva-on-surface);
     font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-serif);
-    font-weight: 400;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--color-eva-on-surface);
+  }
+
+  ::selection {
+    background-color: var(--color-eva-primary-fixed);
+    color: var(--color-eva-on-surface);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-eva-primary);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes eva-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
 @layer components {
-  /* Ghost border: outline_variant at 15% opacity */
+  /* Layout Containers */
+  .eva-container {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .eva-section {
+    @apply py-12 sm:py-16 lg:py-20;
+  }
+
+  /* Editorial Typography Helpers */
+  .eva-eyebrow {
+    @apply font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-eva-on-surface-variant;
+  }
+
+  .eva-display {
+    @apply font-serif text-4xl sm:text-5xl lg:text-6xl font-normal leading-[1.06] tracking-[-0.02em] text-eva-on-surface;
+  }
+
+  .eva-h1 {
+    @apply font-serif text-3xl sm:text-4xl font-medium leading-[1.12] tracking-[-0.015em] text-eva-on-surface;
+  }
+
+  .eva-h2 {
+    @apply font-serif text-2xl sm:text-3xl font-medium leading-[1.18] tracking-[-0.01em] text-eva-on-surface;
+  }
+
+  .eva-h3 {
+    @apply font-serif text-xl sm:text-2xl font-medium leading-[1.25] text-eva-on-surface;
+  }
+
+  .eva-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Surfaces & Borders */
   .ghost-border {
-    border: 1px solid color-mix(in srgb, var(--color-eva-outline-variant) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-eva-outline-variant) 45%, transparent);
   }
-  /* Soft lift shadow */
+
   .shadow-soft-lift {
-    box-shadow: 0 10px 40px rgba(27, 28, 25, 0.04);
+    box-shadow: var(--shadow-eva-card);
   }
-  /* Lustre gradient */
+
   .bg-lustre {
     background: linear-gradient(135deg, var(--color-eva-primary), var(--color-eva-primary-container));
   }
-  /* Primary Button */
-  .btn-primary {
-    @apply text-eva-on-primary rounded font-sans font-medium px-8 py-3 tracking-wide transition-all duration-300;
-    background: linear-gradient(135deg, var(--color-eva-primary), var(--color-eva-primary-container));
+
+  .eva-card {
+    @apply bg-eva-surface-lowest rounded-xl border border-eva-outline-variant/65;
+    box-shadow: var(--shadow-eva-card);
   }
-  .btn-primary:hover {
-    filter: brightness(1.05);
+
+  .eva-card-interactive {
+    @apply bg-eva-surface-lowest rounded-xl border border-eva-outline-variant/65 transition-all duration-300;
+    box-shadow: var(--shadow-eva-card);
+    transition-timing-function: var(--ease-eva);
   }
-  .btn-secondary {
-    @apply border border-eva-outline/30 text-eva-on-surface rounded font-sans font-medium px-8 py-3 transition-colors duration-300;
+
+  .eva-card-interactive:hover {
+    @apply border-eva-outline-variant;
+    box-shadow: var(--shadow-eva-lift);
+    transform: translateY(-2px);
   }
-  .btn-secondary:hover {
-    @apply border-eva-primary text-eva-primary;
+
+  /* Buttons (both .eva-btn-* and legacy .btn-primary/.btn-secondary) */
+  .btn-primary,
+  .eva-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-eva-primary px-6 py-2.5 font-sans text-sm font-medium tracking-wide text-eva-on-primary transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+    box-shadow: var(--shadow-eva-sm);
+  }
+
+  .btn-primary:hover:not(:disabled),
+  .eva-btn-primary:hover:not(:disabled) {
+    background-color: var(--color-eva-primary-hover);
+    box-shadow: var(--shadow-eva-card);
+  }
+
+  .btn-primary:active:not(:disabled),
+  .eva-btn-primary:active:not(:disabled) {
+    transform: translateY(0.5px);
+  }
+
+  .btn-secondary,
+  .eva-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-eva-outline-variant bg-eva-surface-lowest px-6 py-2.5 font-sans text-sm font-medium text-eva-on-surface transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary:hover:not(:disabled),
+  .eva-btn-secondary:hover:not(:disabled) {
+    @apply border-eva-primary text-eva-primary bg-eva-surface-low;
+  }
+
+  .eva-btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-sans text-sm font-medium text-eva-on-surface-variant transition-colors duration-200 cursor-pointer hover:bg-eva-surface-container-high/70 hover:text-eva-on-surface disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .eva-btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-eva-error px-5 py-2.5 font-sans text-sm font-medium text-white transition-opacity duration-200 cursor-pointer hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* Forms & Inputs */
+  .eva-label {
+    @apply mb-1.5 block font-sans text-xs font-semibold uppercase tracking-[0.08em] text-eva-on-surface-variant;
+  }
+
+  .eva-input {
+    @apply w-full rounded-lg border border-eva-outline-variant bg-eva-surface-lowest px-3.5 py-2.5 font-sans text-sm text-eva-on-surface placeholder:text-eva-outline/75 transition-colors duration-150 focus:border-eva-primary focus:outline-none focus:ring-2 focus:ring-eva-primary/15 disabled:bg-eva-surface-low disabled:text-eva-on-surface-variant disabled:cursor-not-allowed;
+  }
+
+  .eva-select {
+    @apply w-full rounded-lg border border-eva-outline-variant bg-eva-surface-lowest px-3.5 py-2.5 font-sans text-sm text-eva-on-surface transition-colors duration-150 focus:border-eva-primary focus:outline-none focus:ring-2 focus:ring-eva-primary/15;
+  }
+
+  /* Badges */
+  .eva-badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-sans text-xs font-medium tracking-wide;
+  }
+
+  .eva-badge-sage {
+    @apply bg-eva-sage-soft text-eva-sage;
+  }
+
+  .eva-badge-amber {
+    @apply bg-eva-warning-soft text-eva-warning;
+  }
+
+  .eva-badge-error {
+    @apply bg-eva-error-soft text-eva-error;
+  }
+
+  .eva-badge-neutral {
+    @apply bg-eva-surface-container-high text-eva-on-surface-variant;
+  }
+
+  .eva-badge-primary {
+    @apply bg-eva-primary-fixed text-eva-primary;
+  }
+
+  /* Skeleton Loader */
+  .eva-skeleton {
+    @apply rounded-lg;
+    background: linear-gradient(
+      90deg,
+      var(--color-eva-surface-low) 0%,
+      var(--color-eva-surface-container-high) 50%,
+      var(--color-eva-surface-low) 100%
+    );
+    background-size: 200% 100%;
+    animation: eva-shimmer 1.6s ease-in-out infinite;
   }
 }
- 

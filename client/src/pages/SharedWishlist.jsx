@@ -1,113 +1,165 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { AlertCircle, ArrowRight } from 'lucide-react';
 import api from '../lib/api';
+import ProductCardSkeleton from '../components/shared/ProductCardSkeleton';
 
 const SharedWishlist = () => {
   const { token } = useParams();
-  
+
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let active = true;
     const fetchSharedWishlist = async () => {
       try {
         const { data } = await api.get(`/wishlists/public/${token}`);
-        setItems(data.data || []);
+        if (active) setItems(data.data || []);
       } catch (err) {
+        if (!active) return;
         if (err.response?.status === 404) {
-          setError('This wishlist does not exist or the link has expired.');
+          setError('This wishlist link does not exist or has expired.');
         } else {
-          setError('Failed to load this wishlist.');
+          setError('Could not load this wishlist right now.');
         }
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
 
     fetchSharedWishlist();
+    return () => {
+      active = false;
+    };
   }, [token]);
 
-  const fmt = (n) => (n ? '₹' + Number(n).toLocaleString('en-IN') : 'N/A');
+  const fmt = (n) => (n ? '₹' + Number(n).toLocaleString('en-IN') : '—');
 
   if (isLoading) {
     return (
-      <div className="min-h-screen pt-24 pb-20 flex items-center justify-center bg-eva-surface">
-        <div className="w-10 h-10 border-2 border-eva-outline border-t-eva-primary rounded-full animate-spin" />
+      <div className="bg-eva-surface min-h-screen pt-24 sm:pt-28 pb-20">
+        <div className="eva-container">
+          <div className="max-w-xl mx-auto text-center mb-12 space-y-3">
+            <div className="eva-skeleton h-3 w-28 mx-auto" />
+            <div className="eva-skeleton h-9 w-64 mx-auto" />
+            <div className="eva-skeleton h-4 w-80 mx-auto" />
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+            {[...Array(4)].map((_, i) => (
+              <ProductCardSkeleton key={i} />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen pt-32 pb-20 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto text-center bg-eva-surface cursor-default">
-        <svg className="w-16 h-16 mx-auto text-eva-error mb-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-        </svg>
-        <h1 className="text-4xl font-serif text-eva-on-surface mb-4">Unavailable</h1>
-        <p className="text-eva-on-surface-variant font-sans mb-8">{error}</p>
-        <Link to="/shop" className="inline-block px-8 py-3 text-sm font-medium text-eva-on-primary bg-gradient-to-br from-eva-primary to-eva-primary-container uppercase tracking-widest hover:opacity-90 transition-opacity">
-          Return to Shop
+      <div className="bg-eva-surface min-h-[75vh] pt-28 pb-20 px-4 flex flex-col items-center justify-center text-center">
+        <div className="w-12 h-12 rounded-full bg-eva-error-soft text-eva-error flex items-center justify-center mb-5">
+          <AlertCircle className="w-6 h-6" strokeWidth={1.6} />
+        </div>
+        <h1 className="eva-h1 mb-2">Wishlist not found</h1>
+        <p className="text-eva-on-surface-variant text-sm sm:text-base max-w-md mb-7">
+          {error}
+        </p>
+        <Link to="/shop" className="eva-btn-primary px-7 py-3">
+          Return to shop
+          <ArrowRight className="w-4 h-4" />
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-eva-surface">
-      <div className="text-center mb-16">
-        <h1 className="text-4xl font-serif text-eva-on-surface mb-4">Curated Wishlist</h1>
-        <p className="text-eva-on-surface-variant font-serif italic text-lg opacity-80 max-w-2xl mx-auto">
-          Someone has shared their selected collection of fine jewelry with you. Explore their exquisite taste below.
-        </p>
-      </div>
-
-      {items.length === 0 ? (
-        <div className="text-center py-20 bg-eva-surface-container-lowest outline outline-1 outline-eva-outline-variant/15 max-w-3xl mx-auto">
-          <p className="text-eva-on-surface-variant font-sans">This wishlist is currently empty.</p>
+    <div className="bg-eva-surface min-h-screen pt-24 sm:pt-28 pb-16">
+      <div className="eva-container">
+        <div className="text-center max-w-xl mx-auto mb-12">
+          <p className="eva-eyebrow text-eva-primary mb-2">Shared List</p>
+          <h1 className="eva-h1 mb-3">Saved pieces</h1>
+          <p className="text-eva-on-surface-variant text-sm sm:text-base">
+            Pieces saved and shared with you from Eva Bloom.
+          </p>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-          {items.map((item) => (
-            <div key={item.productId} className="group relative bg-eva-surface-container-lowest p-4 shadow-[0_5px_30px_rgba(27,28,25,0.03)] outline outline-1 outline-eva-outline-variant/15 transition-all duration-300 hover:outline-eva-primary/30">
-              <Link to={`/product/${item.productId}`} className="block relative aspect-[4/5] bg-eva-surface-container-low mb-4 overflow-hidden">
-                {item.primaryImage ? (
-                  <img src={item.primaryImage} alt={item.name} className="object-cover w-full h-full mix-blend-multiply group-hover:scale-105 transition-transform duration-700 ease-out" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-eva-on-surface-variant font-serif text-sm">No Image</div>
-                )}
-                
-                {!item.inStock && (
-                  <div className="absolute inset-x-0 bottom-0 bg-eva-surface-container-high/90 backdrop-blur-sm text-center py-2 text-xs font-sans font-medium text-eva-on-surface uppercase tracking-widest border-t border-eva-outline-variant">
-                    Out of Stock
+
+        {items.length === 0 ? (
+          <div className="eva-card text-center py-16 px-6 max-w-lg mx-auto">
+            <p className="text-eva-on-surface-variant text-sm mb-5">
+              This wishlist has no items yet.
+            </p>
+            <Link to="/shop" className="eva-btn-secondary">
+              Browse all jewelry
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 lg:gap-8">
+            {items.map((item) => {
+              const productHref = `/product/${item.slug || item.productId}`;
+              return (
+                <div key={item.productId} className="eva-card-interactive p-3.5 flex flex-col justify-between group">
+                  <div>
+                    <Link
+                      to={productHref}
+                      className="block relative aspect-[4/5] bg-eva-surface-low rounded-lg mb-4 overflow-hidden"
+                    >
+                      {item.primaryImage ? (
+                        <img
+                          src={item.primaryImage}
+                          alt={item.name}
+                          className="object-cover w-full h-full transition-transform duration-700 ease-out group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-eva-on-surface-variant text-xs">
+                          No photo
+                        </div>
+                      )}
+
+                      {!item.inStock && (
+                        <span className="eva-badge eva-badge-neutral absolute bottom-3 left-3 backdrop-blur-sm">
+                          Out of stock
+                        </span>
+                      )}
+                    </Link>
+
+                    <div className="px-1 mb-4">
+                      <Link to={productHref}>
+                        <h2
+                          className="font-serif text-lg font-medium text-eva-on-surface hover:text-eva-primary transition-colors truncate"
+                          title={item.name}
+                        >
+                          {item.name}
+                        </h2>
+                      </Link>
+                      <p className="text-sm text-eva-on-surface-variant eva-tabular mt-0.5">
+                        {fmt(item.price)}
+                      </p>
+                    </div>
                   </div>
-                )}
-              </Link>
 
-              <div className="space-y-4 pb-2 text-center">
-                <div>
-                  <Link to={`/product/${item.productId}`}>
-                    <h3 className="text-eva-on-surface font-serif text-lg tracking-wide hover:text-eva-primary transition-colors truncate px-2" title={item.name}>{item.name}</h3>
+                  <Link
+                    to={productHref}
+                    className="eva-btn-secondary w-full py-2 text-xs uppercase tracking-[0.12em]"
+                  >
+                    View piece
                   </Link>
-                  <p className="text-eva-on-surface-variant font-sans text-sm mt-1">{fmt(item.price)}</p>
                 </div>
+              );
+            })}
+          </div>
+        )}
 
-                <Link 
-                  to={`/product/${item.productId}`}
-                  className="inline-block w-full py-2.5 text-xs font-medium font-sans uppercase tracking-widest border border-eva-primary text-eva-primary hover:bg-eva-primary hover:text-eva-on-primary transition-colors text-center"
-                >
-                  View Details
-                </Link>
-              </div>
-            </div>
-          ))}
+        <div className="mt-14 text-center">
+          <Link
+            to="/shop"
+            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-eva-primary hover:text-eva-primary-hover transition-colors"
+          >
+            <span>Browse all jewelry</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
-      )}
-
-      <div className="mt-20 text-center">
-        <Link to="/shop" className="inline-block border-b border-eva-primary text-eva-primary hover:text-eva-primary-container pb-1 transition-colors uppercase tracking-widest text-sm font-medium font-sans">
-          Explore the Collection
-        </Link>
       </div>
     </div>
   );

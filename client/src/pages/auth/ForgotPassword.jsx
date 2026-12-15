@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-
-import api from '../../lib/api';
 import toast from 'react-hot-toast';
+import { Loader2, Mail } from 'lucide-react';
+import api from '../../lib/api';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
@@ -18,66 +18,68 @@ const ForgotPassword = () => {
       await api.post('/auth/forgot-password', { email });
       setIsSubmitted(true);
     } catch (error) {
-      toast.error(error.response?.data?.error?.message || 'Could not process request');
+      toast.error(error.response?.data?.error?.message || 'Could not send reset link');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-20 px-4 sm:px-6 lg:px-8 bg-eva-surface relative overflow-hidden">
-      <div className="w-full max-w-md relative z-10 bg-eva-surface-container-lowest p-10 shadow-[0_10px_40px_rgba(27,28,25,0.04)] outline outline-1 outline-eva-outline-variant/15">
-        
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-12 sm:py-20 px-4 sm:px-6 bg-eva-surface">
+      <div className="w-full max-w-md eva-card p-6 sm:p-10">
         {isSubmitted ? (
           <div className="text-center">
-            <h2 className="text-3xl font-serif text-eva-on-surface mb-4">Check Your Inbox</h2>
-            <p className="text-eva-on-surface-variant font-sans mb-8">
-              If an account exists for <span className="text-eva-on-surface font-medium">{email}</span>, you will receive password reset instructions shortly.
+            <div className="w-12 h-12 mx-auto rounded-full bg-eva-primary-fixed text-eva-primary flex items-center justify-center mb-5">
+              <Mail className="w-5 h-5" strokeWidth={1.75} />
+            </div>
+            <h1 className="eva-h1 mb-3">Check your inbox</h1>
+            <p className="text-sm text-eva-on-surface-variant mb-7 leading-relaxed">
+              If an account exists for <span className="font-medium text-eva-on-surface">{email}</span>, a
+              password reset link is on its way.
             </p>
-            <Link to="/login" className="inline-block border-b border-eva-primary text-eva-primary hover:text-eva-primary-container pb-1 transition-colors uppercase tracking-widest text-sm font-medium">
-              Return to Sign In
+            <Link to="/login" className="eva-btn-secondary w-full py-3">
+              Back to sign in
             </Link>
           </div>
         ) : (
           <>
-            <div className="mb-10 text-center">
-              <h2 className="text-3xl font-serif text-eva-on-surface tracking-wide mb-2">Reset Password</h2>
-              <p className="text-eva-on-surface-variant font-sans text-sm">Enter your email address to receive a reset link.</p>
+            <div className="mb-8 text-center">
+              <p className="eva-eyebrow mb-2">Password help</p>
+              <h1 className="eva-h1 mb-2">Reset your password</h1>
+              <p className="text-sm text-eva-on-surface-variant">
+                We&apos;ll send a reset link to the email address on your account.
+              </p>
             </div>
 
-            <form className="space-y-8" onSubmit={handleReset}>
-              <div className="relative">
+            <form className="space-y-5" onSubmit={handleReset}>
+              <div>
+                <label htmlFor="email-address" className="eva-label">
+                  Email address
+                </label>
                 <input
                   id="email-address"
                   name="email"
                   type="email"
+                  autoComplete="email"
                   required
-                  className="w-full bg-transparent border-0 border-b border-eva-outline py-2 text-eva-on-surface placeholder:text-transparent focus:ring-0 focus:border-eva-primary peer transition-colors font-sans"
-                  placeholder="Email address"
+                  className="eva-input"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
-                <label 
-                  htmlFor="email-address" 
-                  className="absolute left-0 top-2 text-eva-on-surface-variant/70 text-sm transition-all peer-focus:-top-4 peer-focus:text-xs peer-focus:text-eva-primary peer-required:peer-valid:-top-4 peer-required:peer-valid:text-xs tracking-wide"
-                >
-                  Email Address
-                </label>
               </div>
 
-              <div className="flex flex-col space-y-4">
+              <div className="space-y-3 pt-1">
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full flex justify-center py-3 px-4 border border-transparent rounded-none shadow-sm text-sm font-medium text-eva-on-primary bg-gradient-to-br from-eva-primary to-eva-primary-container hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-eva-primary tracking-widest uppercase disabled:opacity-50"
+                  className="eva-btn-primary w-full py-3"
                 >
-                  {isLoading ? 'Sending...' : 'Send Reset Link'}
+                  {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {isLoading ? 'Sending…' : 'Send reset link'}
                 </button>
-                
-                <Link
-                  to="/login"
-                  className="w-full flex justify-center py-3 px-4 border border-eva-outline/30 rounded-none bg-transparent hover:bg-eva-surface-container-low transition-colors text-sm font-medium text-eva-on-surface tracking-wide"
-                >
+
+                <Link to="/login" className="eva-btn-secondary w-full py-3">
                   Cancel
                 </Link>
               </div>
